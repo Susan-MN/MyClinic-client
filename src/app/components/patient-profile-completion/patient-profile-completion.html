@@ -1,0 +1,64 @@
+<div class="profile-completion-container">
+  <mat-card class="completion-card">
+    <mat-card-header>
+      <mat-card-title>Complete Your Profile (Optional)</mat-card-title>
+      <mat-card-subtitle>You can skip this step and complete it later</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div *ngIf="loading" class="loading-container">
+        <mat-spinner diameter="50"></mat-spinner>
+        <p>Loading profile...</p>
+      </div>
+
+      <form *ngIf="!loading" (ngSubmit)="onSubmit()" class="profile-form">
+        <!-- Phone Number -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Phone Number</mat-label>
+          <input
+            matInput
+            [(ngModel)]="profile.phoneNumber"
+            name="phoneNumber"
+            placeholder="+1 (555) 123-4567"
+            type="tel"
+          />
+        </mat-form-field>
+
+        <!-- Address -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Address</mat-label>
+          <textarea
+            matInput
+            [(ngModel)]="profile.address"
+            name="address"
+            rows="3"
+            placeholder="Your address..."
+          ></textarea>
+        </mat-form-field>
+
+        <!-- Date of Birth -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Date of Birth</mat-label>
+          <input
+            matInput
+            [matDatepicker]="picker"
+            [(ngModel)]="profile.dateOfBirth"
+            name="dateOfBirth"
+            placeholder="Select date"
+          />
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+
+        <div class="form-actions">
+          <button mat-button type="button" (click)="onSkip()">Skip for Now</button>
+          <button mat-raised-button color="primary" type="submit" [disabled]="submitting">
+            <mat-spinner *ngIf="submitting" diameter="20" class="button-spinner"></mat-spinner>
+            <span *ngIf="!submitting">Save Profile</span>
+            <span *ngIf="submitting">Saving...</span>
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

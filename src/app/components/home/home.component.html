@@ -1,78 +1,199 @@
 <div class="home-container">
-  <!-- Hero Section -->
-  <mat-card class="hero-card">
-    <mat-card-content>
-      <h1>Welcome to My Clinic</h1>
-      <p class="subtitle">Your health, our priority</p>
-      <div class="button-group">
-        <button mat-raised-button color="primary" (click)="onLogin()">
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <div class="logo">
+        <mat-icon class="logo-icon">local_hospital</mat-icon>
+        <span>MyClinic</span>
+      </div>
+      <div class="nav-links">
+        <a href="javascript:void(0)" class="active">Home</a>
+        <a href="javascript:void(0)">Doctors</a>
+        <a href="javascript:void(0)">Packages</a>
+        <a href="javascript:void(0)">About Us</a>
+      </div>
+      <div class="search-bar">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input type="text" placeholder="Search doctors, clinics, packages" />
+      </div>
+      <div class="auth-buttons">
+        <button mat-icon-button (click)="onLogin()" title="Login">
           <mat-icon>login</mat-icon>
-          Doctor/Patient Login
         </button>
-        <button mat-raised-button color="accent" (click)="onRegister()">
+        <button mat-icon-button (click)="onRegister()" title="Register">
           <mat-icon>person_add</mat-icon>
-          Register as Doctor/Patient
         </button>
-        <button mat-raised-button color="warn" (click)="onAdminLogin()">
+        <button mat-icon-button (click)="onAdminLogin()" title="Admin">
           <mat-icon>admin_panel_settings</mat-icon>
-          Admin Login
         </button>
       </div>
-    </mat-card-content>
-  </mat-card>
+    </div>
+  </nav>
 
-  <!-- Doctors Section -->
-  <div class="doctors-section">
-    <h2>Our Doctors</h2>
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1>Your Health, Our <br /> <span class="highlight">Priority.</span></h1>
+      <p>Book top doctors, explore comprehensive health packages, and get care from the comfort of your home.</p>
+      <button mat-raised-button color="warn" class="cta-button">Book an Appointment</button>
+    </div>
+    <!-- Background image is handled in CSS -->
+  </section>
 
-    <!-- Loading State -->
-    <div *ngIf="loading" class="loading-container">
-      <mat-spinner diameter="50"></mat-spinner>
+  <!-- Consult a Doctor Categories -->
+  <section class="section categories-section">
+    <h2>Consult a Doctor</h2>
+    <div class="categories-grid">
+      <div class="category-card" *ngFor="let cat of categories">
+        <div class="icon-wrapper">
+          <mat-icon>{{ cat.icon }}</mat-icon>
+        </div>
+        <span class="category-name">{{ cat.name }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Doctors -->
+  <section class="section doctors-section" id="doctors">
+    <h2>Our Top Doctors</h2>
+
+    <!-- Search/Filter - Simplified -->
+    <div class="filters-container" *ngIf="doctors.length > 0">
+      <div class="filter-row">
+        <mat-form-field appearance="outline" class="dense-form-field search-field">
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput placeholder="Search doctors by name" [(ngModel)]="searchText" (ngModelChange)="onSearchTextChange()" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="dense-form-field select-field">
+          <mat-select [(ngModel)]="selectedSpecialty" (selectionChange)="onSpecialtyChange()">
+            <mat-option *ngFor="let s of specialties" [value]="s">{{ s }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <mat-spinner diameter="40"></mat-spinner>
       <p>Loading doctors...</p>
     </div>
 
-    <!-- No Doctors Message -->
-    <div *ngIf="!loading && doctors.length === 0" class="no-doctors">
-      <mat-icon class="empty-icon">medical_services</mat-icon>
-      <p>No doctors available at the moment.</p>
+    <div class="doctors-grid" *ngIf="!loading">
+      <div class="doctor-card-modern" *ngFor="let doctor of filteredDoctors">
+        <div class="doctor-image-wrapper">
+          <img [src]="doctor.imageUrl || 'https://via.placeholder.com/150?text=Dr'" [alt]="getDoctorName(doctor)" />
+        </div>
+        <h3 class="doctor-name">{{ getDoctorName(doctor) }}</h3>
+        <span class="doctor-specialty">{{ getDoctorSpecialty(doctor) }}</span>
+        <div class="rating">
+          <mat-icon class="star">star</mat-icon>
+          <mat-icon class="star">star</mat-icon>
+          <mat-icon class="star">star</mat-icon>
+          <mat-icon class="star">star</mat-icon>
+          <mat-icon class="star-half">star_half</mat-icon>
+          <span class="review-count">(120 reviews)</span>
+        </div>
+        <div class="card-actions">
+          <button mat-button color="primary" (click)="viewProfile(doctor)">Profile</button>
+          <button mat-flat-button color="primary" (click)="openBookingDialog(doctor)">Book</button>
+        </div>
+      </div>
+    </div>
+    
+    <div *ngIf="!loading && filteredDoctors.length === 0" class="no-results">
+        <p>No doctors found matching your criteria.</p>
     </div>
 
-    <!-- Doctors Grid -->
-    <div *ngIf="!loading && doctors.length > 0" class="doctors-grid">
-      <mat-card *ngFor="let doctor of doctors" class="doctor-card">
-        <mat-card-header>
-          <div mat-card-avatar class="doctor-avatar">
-            <img
-              [src]="doctor.imageUrl || 'https://via.placeholder.com/100?text=Dr'"
-              [alt]="getDoctorName(doctor)"
-            />
-          </div>
-          <mat-card-title>{{ getDoctorName(doctor) }}</mat-card-title>
-          <mat-card-subtitle>
-            <mat-chip-set>
-              <mat-chip>{{ getDoctorSpecialty(doctor) }}</mat-chip>
-            </mat-chip-set>
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          <div class="doctor-details">
-            <!-- <p *ngIf="doctor.email" class="detail-item">
-              <mat-icon>email</mat-icon>
-              <span>{{ doctor.email }}</span>
-            </p> -->
-          </div>
-        </mat-card-content>
-        <mat-card-actions>
-          <button mat-button color="primary">
-            <mat-icon>visibility</mat-icon>
-            View Profile
-          </button>
-          <button mat-button color="accent">
-            <mat-icon>calendar_month</mat-icon>
-            Book Appointment
-          </button>
-        </mat-card-actions>
-      </mat-card>
+    <div *ngIf="!loading && filteredDoctors.length > 0" class="view-all-container">
+      <button mat-stroked-button color="primary">View All Doctors</button>
     </div>
-  </div>
+  </section>
+
+  <!-- Health Packages -->
+  <section class="section packages-section" id="packages">
+    <h2>Explore Health Packages</h2>
+    <div class="packages-grid">
+      <div class="package-card" *ngFor="let pkg of healthPackages">
+        <div class="package-tag" [style.background-color]="pkg.tagColor">{{ pkg.tag }}</div>
+        <h3>{{ pkg.title }}</h3>
+        <p class="pkg-desc">{{ pkg.description }}</p>
+        <div class="price-row">
+          <span class="original-price">AED {{ pkg.originalPrice }}</span>
+          <span class="current-price">AED {{ pkg.price }}</span>
+        </div>
+        <button mat-stroked-button color="primary">View Details</button>
+      </div>
+    </div>
+    <div class="view-all-container">
+      <button mat-stroked-button color="primary">View All Packages</button>
+    </div>
+  </section>
+
+  <!-- Exclusive Deals -->
+  <section class="section deals-section">
+    <h2>Exclusive Deals & Promotions</h2>
+    <div class="deals-grid">
+      <div class="deal-card orange-theme">
+        <div class="deal-content">
+          <h3>20% Off Full Body Checkup</h3>
+          <p>Kickstart your health journey with a comprehensive checkup at a special discounted rate.</p>
+          <span class="discount-code">20% OFF</span>
+        </div>
+        <div class="deal-image">
+          <mat-icon>monitor_heart</mat-icon>
+        </div>
+      </div>
+      <div class="deal-card teal-theme">
+        <div class="deal-content">
+          <h3>Free Consultation with X-Ray Package</h3>
+          <p>Get expert advice without extra cost when you book any X-Ray imaging package.</p>
+          <span class="discount-code">FREE CONSULT</span>
+        </div>
+        <div class="deal-image">
+          <mat-icon>assignment</mat-icon>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Choose Us -->
+  <section class="section features-section">
+    <h2>Why Choose MyClinic?</h2>
+    <div class="features-grid">
+      <div class="feature-item" *ngFor="let feature of features">
+        <div class="feature-icon">
+          <mat-icon>{{ feature.icon }}</mat-icon>
+        </div>
+        <h3>{{ feature.title }}</h3>
+        <p>{{ feature.description }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section testimonials-section">
+    <h2>What Our Patients Say</h2>
+    <div class="testimonials-grid">
+      <div class="testimonial-card" *ngFor="let t of testimonials">
+        <p class="comment">{{ t.comment }}</p>
+        <div class="user-info">
+          <div class="avatar">
+            <mat-icon>account_circle</mat-icon>
+          </div>
+          <span class="username">{{ t.name }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+        <p>&copy; 2025 MyClinic. All rights reserved.</p>
+        <div class="social-links">
+          <mat-icon>facebook</mat-icon>
+          <mat-icon>chat_bubble</mat-icon>
+          <mat-icon>email</mat-icon>
+        </div>
+    </div>
+  </footer>
 </div>

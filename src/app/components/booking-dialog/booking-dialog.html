@@ -1,0 +1,104 @@
+<div class="booking-dialog">
+  
+  <!-- Header -->
+  <div class="header">
+    <h2>
+      <mat-icon>calendar_month</mat-icon>
+      Book Appointment
+    </h2>
+    <button mat-icon-button (click)="closeDialog()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    
+    <!-- Doctor Info -->
+    <div class="doctor-card">
+      <img [src]="doctor.imageUrl || fallbackImage" 
+           [alt]="doctor.username" 
+           (error)="onImageError($event)"
+           class="doctor-image">
+      <div class="doctor-info">
+        <h3>{{ doctor.username }}</h3>
+        <p>
+          <mat-icon>medical_services</mat-icon>
+          {{ doctor.specialty || 'General Practice' }}
+        </p>
+       
+      </div>
+    </div>
+
+    <!-- Date Selection -->
+    <div class="date-section">
+      <h3>Select Date</h3>
+      <mat-form-field appearance="outline">
+        <mat-label>Appointment Date</mat-label>
+        <input matInput 
+               [matDatepicker]="picker"
+               [(ngModel)]="selectedDate"
+               (dateChange)="onDateChange($event.value)"
+               [min]="minDate"
+               [max]="maxDate"
+               placeholder="Select a date">
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
+      </mat-form-field>
+      <p class="date-display">{{ formatDateForDisplay(selectedDate) }}</p>
+    </div>
+
+    <!-- Time Slots -->
+    <div class="slots-section">
+      <h3>Available Time Slots</h3>
+
+      <!-- Loading -->
+      <div *ngIf="isLoading" class="loading">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading slots...</p>
+      </div>
+
+      <!-- No Slots -->
+      <div *ngIf="!isLoading && slots.length === 0" class="no-slots">
+        <mat-icon>event_busy</mat-icon>
+        <p>No slots available for this date</p>
+        <p class="hint">Try selecting another date</p>
+      </div>
+
+            <!-- Slots Grid -->
+      <div *ngIf="!isLoading && slots.length > 0" class="slots-grid">
+        <button *ngFor="let slot of slots"
+                class="slot-button"
+                [ngClass]="getSlotClass(slot)"
+                [disabled]="slot.isBooked || slot.isBlocked || isBooking"
+                (click)="bookAppointment(slot)">
+          <mat-icon *ngIf="slot.isBooked">block</mat-icon>
+          <mat-icon *ngIf="slot.isBlocked">lock</mat-icon>
+          <mat-icon *ngIf="isSlotSelected(slot) && !slot.isBooked && !slot.isBlocked">check_circle</mat-icon>
+          <span>{{ slot.startTime }} - {{ slot.endTime }}</span>
+        </button>
+      </div>
+
+      <!-- Color Legend -->
+      <div *ngIf="!isLoading && slots.length > 0" class="legend">
+        <div class="legend-item">
+          <span class="color-box available"></span>
+          <span>Available</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box booked"></span>
+          <span>Booked</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-box blocked"></span>
+          <span>Blocked</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <button mat-button (click)="closeDialog()">Cancel</button>
+  </div>
+</div>

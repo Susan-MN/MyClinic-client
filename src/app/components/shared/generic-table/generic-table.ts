@@ -34,6 +34,6 @@ export interface GenericTableItem {
   email?: string;
   specialization?: string;
   date: string | Date;
-  location: string;
+
   status: 'Confirmed' | 'Pending' | 'Cancelled';
 }

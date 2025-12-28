@@ -1,7 +1,8 @@
 export interface User {
-  name: string;
+  username: string;
   email?: string;
-  username?: string;
   keycloakId?: string;
-
+  role?: string;
+  status?: string;
+  profileComplete?: boolean;
 }

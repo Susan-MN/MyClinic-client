@@ -1,0 +1,99 @@
+ .eslintrc.cjs                                      |   35 [32m+[m
+ .gitignore                                         |    1 [32m+[m
+ .vscode/settings.json                              |    5 [32m+[m
+ README.md                                          |    7 [32m+[m[31m-[m
+ angular.json                                       |   72 [32m+[m[31m-[m
+ dockerfile                                         |    2 [32m+[m[31m-[m
+ eslint.config.js                                   |   43 [32m+[m
+ package-lock.json                                  | 5223 [32m++++++++++++[m[31m--------[m
+ package.json                                       |   59 [32m+[m[31m-[m
+ public/silent-check-sso.html                       |    7 [32m+[m
+ src/app/app.component.html                         |    1 [31m-[m
+ src/app/app.component.scss                         |    0
+ src/app/app.component.spec.ts                      |   29 [31m-[m
+ src/app/app.component.ts                           |   25 [31m-[m
+ src/app/app.config.ts                              |   41 [32m+[m[31m-[m
+ src/app/app.routes.ts                              |   54 [32m+[m[31m-[m
+ src/app/app.ts                                     |   13 [32m+[m
+ .../choose-role/choose-role.component.html         |   29 [32m+[m
+ .../choose-role/choose-role.component.ts           |  106 [32m+[m
+ .../dashboard/admin-dashboard/admin-dashboard.html |   87 [32m+[m
+ .../dashboard/admin-dashboard/admin-dashboard.scss |  108 [32m+[m
+ .../admin-dashboard/admin-dashboard.spec.ts}       |   12 [32m+[m[31m-[m
+ .../dashboard/admin-dashboard/admin-dashboard.ts   |  160 [32m+[m
+ .../doctor-dashboard.component.html                |   91 [32m+[m
+ .../doctor-dashboard.component.scss                |  177 [32m+[m
+ .../doctor-dashboard/doctor-dashboard.component.ts |   77 [32m+[m
+ .../user-dashboard/user-dashboard.component.html   |   29 [32m+[m
+ .../user-dashboard/user-dashboard.component.scss   |   46 [32m+[m
+ .../user-dashboard/user-dashboard.component.ts     |   66 [32m+[m
+ src/app/components/home/home.component.html        |   78 [32m+[m
+ src/app/components/home/home.component.scss        |  210 [32m+[m
+ src/app/components/home/home.component.ts          |   90 [32m+[m
+ .../shared/generic-table/generic-table.html        |   64 [32m+[m
+ .../shared/generic-table/generic-table.scss        |    1 [32m+[m
+ .../shared/generic-table/generic-table.spec.ts}    |   12 [32m+[m[31m-[m
+ .../shared/generic-table/generic-table.ts          |   39 [32m+[m
+ src/app/constants/routes.ts                        |   13 [32m+[m
+ src/app/core/api.service.ts                        |    9 [31m-[m
+ src/app/core/auth.service.spec.ts                  |   16 [31m-[m
+ src/app/core/auth.service.ts                       |    9 [31m-[m
+ src/{ => app}/environments/environment.ts          |    8 [32m+[m[31m-[m
+ src/app/features/auth/login/login.component.html   |    1 [31m-[m
+ src/app/features/auth/login/login.component.scss   |    0
+ .../features/auth/login/login.component.spec.ts    |   23 [31m-[m
+ src/app/features/auth/login/login.component.ts     |   13 [31m-[m
+ .../features/auth/register/register.component.html |    1 [31m-[m
+ .../features/auth/register/register.component.scss |    0
+ .../auth/register/register.component.spec.ts       |   23 [31m-[m
+ .../features/auth/register/register.component.ts   |   11 [31m-[m
+ .../choose-role/choose-role.component.html         |    4 [31m-[m
+ .../choose-role/choose-role.component.scss         |    0
+ .../choose-role/choose-role.component.spec.ts      |   23 [31m-[m
+ .../features/choose-role/choose-role.component.ts  |   46 [31m-[m
+ .../doctor-dashboard.component.html                |    1 [31m-[m
+ .../doctor-dashboard.component.scss                |    0
+ .../doctor-dashboard.component.spec.ts             |   23 [31m-[m
+ .../doctor-dashboard/doctor-dashboard.component.ts |   11 [31m-[m
+ .../user-dashboard/user-dashboard.component.html   |    1 [31m-[m
+ .../user-dashboard/user-dashboard.component.scss   |    0
+ .../user-dashboard.component.spec.ts               |   23 [31m-[m
+ .../user-dashboard/user-dashboard.component.ts     |   11 [31m-[m
+ src/app/guard/auth.guard.ts                        |   21 [31m-[m
+ src/app/guards/auth.guard.ts                       |   17 [32m+[m
+ src/app/guards/redirect.guard.ts                   |   44 [32m+[m
+ src/app/guards/role.guard.ts                       |   34 [32m+[m
+ src/app/home/home.component.html                   |    1 [31m-[m
+ src/app/home/home.component.scss                   |    0
+ src/app/home/home.component.ts                     |   37 [31m-[m
+ src/app/interceptors/auth-headers.interceptor.ts   |   27 [32m+[m
+ src/app/interceptors/error.interceptor.spec.ts     |   17 [31m-[m
+ src/app/interceptors/error.interceptor.ts          |   58 [32m+[m[31m-[m
+ src/app/keycloak.config.ts                         |   30 [32m+[m[31m-[m
+ src/app/models/admin-user.model.ts                 |   10 [32m+[m
+ src/app/models/doctor.model.ts                     |   11 [32m+[m
+ src/app/models/roles.enum.ts                       |   14 [32m+[m
+ src/app/models/syncProfileRequest.model.ts         |   11 [32m+[m
+ src/app/models/user.model.ts                       |    7 [32m+[m
+ src/app/services/auth.service.spec.ts              |   16 [31m-[m
+ src/app/services/auth.service.ts                   |  102 [31m-[m
+ .../doctor-service.spec.ts}                        |    8 [32m+[m[31m-[m
+ src/app/services/doctor-service.ts                 |   79 [32m+[m
+ ...ile.service.spec.ts => profile-service.spec.ts} |    2 [32m+[m[31m-[m
+ src/app/services/profile-service.ts                |   29 [32m+[m
+ src/app/services/profile.service.ts                |   20 [31m-[m
+ src/app/shared/signup/signup/signup.component.html |    7 [31m-[m
+ src/app/shared/signup/signup/signup.component.scss |    0
+ .../shared/signup/signup/signup.component.spec.ts  |   23 [31m-[m
+ src/app/shared/signup/signup/signup.component.ts   |   29 [31m-[m
+ src/app/test/test.component.html                   |    1 [31m-[m
+ src/app/test/test.component.scss                   |    0
+ src/app/test/test.component.ts                     |   11 [31m-[m
+ src/assets/silent-check-sso.html                   |   11 [31m-[m
+ src/index.html                                     |    4 [32m+[m[31m-[m
+ src/main.ts                                        |   52 [32m+[m[31m-[m
+ src/styles.scss                                    |   38 [32m+[m
+ tsconfig.app.json                                  |    8 [32m+[m[31m-[m
+ tsconfig.json                                      |   17 [32m+[m[31m-[m
+ tsconfig.spec.json                                 |    3 [32m+[m[31m-[m
+ 98 files changed, 5136 insertions(+), 3032 deletions(-)

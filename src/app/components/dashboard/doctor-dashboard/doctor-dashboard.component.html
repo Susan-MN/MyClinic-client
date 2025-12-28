@@ -23,9 +23,20 @@
     <mat-card *ngIf="!loading && myProfile">
       <mat-card-header>
         <mat-card-title>Welcome, {{ myProfile.username }}</mat-card-title>
+        <span class="spacer"></span>
+        <button
+          *ngIf="!isEditingProfile"
+          mat-icon-button
+          color="primary"
+          (click)="startEditingProfile()"
+          [title]="'Edit Profile'"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
       </mat-card-header>
       <mat-card-content>
-        <div class="profile-info">
+        <!-- View Mode -->
+        <div *ngIf="!isEditingProfile" class="profile-info">
           <div class="info-row">
             <strong>Email:</strong>
             <span>{{ myProfile.email }}</span>
@@ -35,8 +46,12 @@
             <span>{{ myProfile.specialty || 'Not set' }}</span>
           </div>
           <div class="info-row">
-            <strong>Location:</strong>
-            <span>{{ myProfile.location || 'Not set' }}</span>
+            <strong>Bio:</strong>
+            <span>{{ myProfile.bio || 'Not set' }}</span>
+          </div>
+          <div class="info-row">
+            <strong>Phone:</strong>
+            <span>{{ myProfile.phoneNumber || 'Not set' }}</span>
           </div>
           <div class="info-row">
             <strong>Account Status:</strong>
@@ -48,10 +63,48 @@
           </div>
         </div>
 
+        <!-- Edit Mode -->
+        <div *ngIf="isEditingProfile" class="profile-edit-form">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Specialty</mat-label>
+            <input matInput [(ngModel)]="profileForm.specialty" placeholder="e.g., Cardiology" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Image URL</mat-label>
+            <input matInput [(ngModel)]="profileForm.imageUrl" placeholder="https://..." />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Bio</mat-label>
+            <textarea
+              matInput
+              [(ngModel)]="profileForm.bio"
+              rows="4"
+              placeholder="Tell us about yourself..."
+            ></textarea>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Phone Number</mat-label>
+            <input matInput [(ngModel)]="profileForm.phoneNumber" placeholder="+1 234 567 8900" />
+          </mat-form-field>
+
+          <div class="form-actions">
+            <button mat-button (click)="cancelEditingProfile()">Cancel</button>
+            <button mat-raised-button color="primary" (click)="updateProfile()">
+              Save Changes
+            </button>
+          </div>
+        </div>
+
         <!-- Status Messages -->
         <div *ngIf="myProfile.status === 'pending'" class="status-message warning">
           <mat-icon>info</mat-icon>
-          <p>Your account is pending approval by an administrator. You'll have full access once approved.</p>
+          <div>
+            <p><strong>Your account is pending approval.</strong></p>
+            <p>You can update your profile information while waiting. Once approved, you'll be able to set your availability and receive appointments.</p>
+          </div>
         </div>
 
         <div *ngIf="myProfile.status === 'approved'" class="status-message success">
@@ -62,6 +115,238 @@
         <div *ngIf="myProfile.status === 'rejected'" class="status-message error">
           <mat-icon>cancel</mat-icon>
           <p>Your account has been rejected. Please contact the administrator for more information.</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Availability Setup (Only for approved doctors) -->
+    <mat-card *ngIf="!loading && isApproved">
+      <mat-card-header>
+        <mat-card-title>Set Your Availability</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="availabilityLoading" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading availability...</p>
+        </div>
+
+        <div *ngIf="!availabilityLoading" class="availability-form">
+          <div class="form-group">
+            <span class="group-label">Working Days</span>
+            <div class="day-checkboxes">
+              <mat-checkbox
+                *ngFor="let day of weekDays"
+                color="primary"
+                [checked]="selectedDays.includes(day)"
+                (change)="toggleDay(day)"
+              >
+                {{ day | titlecase }}
+              </mat-checkbox>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Start Time</mat-label>
+              <input matInput type="time" [(ngModel)]="startTime" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>End Time</mat-label>
+              <input matInput type="time" [(ngModel)]="endTime" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Slot Duration</mat-label>
+              <mat-select [(ngModel)]="slotDuration">
+                <mat-option *ngFor="let duration of slotDurations" [value]="duration">
+                  {{ duration }} minutes
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <mat-checkbox color="primary" [(ngModel)]="isActive">
+            Accept bookings during these hours
+          </mat-checkbox>
+
+          <div class="actions">
+            <button
+              mat-raised-button
+              color="primary"
+              (click)="saveAvailability()"
+              [disabled]="availabilitySaving || !canSaveAvailability()"
+            >
+              <mat-icon>save</mat-icon>
+              Save Availability
+            </button>
+            <mat-progress-spinner
+              *ngIf="availabilitySaving"
+              diameter="30"
+              mode="indeterminate"
+            ></mat-progress-spinner>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Pending Message for Availability -->
+    <mat-card *ngIf="!loading && isPending" class="info-card">
+      <mat-card-content>
+        <div class="info-content">
+          <mat-icon>schedule</mat-icon>
+          <h3>Availability Setup</h3>
+          <p>You'll be able to set your availability once your account is approved by an administrator.</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    
+<!-- Availability List Table -->
+<mat-card *ngIf="!loading && isApproved && availabilityList.length > 0">
+  <mat-card-header>
+    <mat-card-title>Your Availability Schedule</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <table mat-table [dataSource]="availabilityList" class="availability-table">
+     
+      <ng-container matColumnDef="days">
+        <th mat-header-cell *matHeaderCellDef>Working Days</th>
+        <td mat-cell *matCellDef="let availability">{{ formatDays(availability.workingDays) }}</td>
+      </ng-container>
+
+  
+      <ng-container matColumnDef="time">
+        <th mat-header-cell *matHeaderCellDef>Time Range</th>
+        <td mat-cell *matCellDef="let availability">
+          {{ availability.startTime }} - {{ availability.endTime }}
+        </td>
+      </ng-container>
+
+     
+      <ng-container matColumnDef="duration">
+        <th mat-header-cell *matHeaderCellDef>Slot Duration</th>
+        <td mat-cell *matCellDef="let availability">{{ availability.slotDuration }} minutes</td>
+      </ng-container>
+
+     
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let availability">
+          <mat-chip [class]="availability.isActive ? 'status-active' : 'status-inactive'">
+            {{ availability.isActive ? 'Active' : 'Inactive' }}
+          </mat-chip>
+        </td>
+      </ng-container>
+
+     
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let availability">
+          <button
+            mat-icon-button
+            color="primary"
+            (click)="editAvailability(availability)"
+            [title]="'Edit'"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            color="warn"
+            (click)="deleteAvailability(availability)"
+            [title]="'Delete'"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="['days', 'time', 'duration', 'status', 'actions']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['days', 'time', 'duration', 'status', 'actions']"></tr>
+    </table>
+  </mat-card-content>
+</mat-card>
+
+<!-- Update the availability form card header to show Add/Edit mode -->
+<mat-card *ngIf="!loading && isApproved">
+  <mat-card-header>
+    <mat-card-title>
+      {{ editingAvailabilityId ? 'Edit Availability' : isAddingNew ? 'Add New Availability' : 'Set Your Availability' }}
+    </mat-card-title>
+    <span class="spacer"></span>
+    <button
+      *ngIf="!isAddingNew && !editingAvailabilityId"
+      mat-raised-button
+      color="primary"
+      (click)="startAddingNew()"
+    >
+      <mat-icon>add</mat-icon>
+      Add New
+    </button>
+    <button
+      *ngIf="isAddingNew || editingAvailabilityId"
+      mat-button
+      (click)="cancelEditing()"
+    >
+      Cancel
+    </button>
+  </mat-card-header>
+ 
+
+</mat-card>
+
+
+
+    <!-- Appointments (Only for approved doctors) -->
+    <mat-card *ngIf="!loading && isApproved">
+      <mat-card-header>
+        <mat-card-title>My Appointments</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="appointmentsLoading" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading appointments...</p>
+        </div>
+
+        <div *ngIf="!appointmentsLoading && appointments.length === 0" class="no-data">
+          <mat-icon>event_busy</mat-icon>
+          <p>No appointments yet.</p>
+        </div>
+
+        <div *ngIf="!appointmentsLoading && appointments.length > 0" class="appointments-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let appointment of appointments">
+                <td>{{ appointment.patientName || appointment.patientId }}</td>
+                <td>{{ appointment.appointmentDate }}</td>
+                <td>{{ appointment.startTime }} - {{ appointment.endTime }}</td>
+                <td>
+                  <mat-chip [class]="'status-' + appointment.status">{{
+                    appointment.status | titlecase
+                  }}</mat-chip>
+                </td>
+                <td>
+                  <button
+                    mat-button
+                    color="warn"
+                    (click)="cancelAppointment(appointment.id)"
+                    [disabled]="appointment.status === 'cancelled'"
+                  >
+                    <mat-icon>cancel</mat-icon>
+                    Cancel
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </mat-card-content>
     </mat-card>

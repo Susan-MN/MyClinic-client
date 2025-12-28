@@ -1,7 +1,6 @@
 <div class="appointments-container">
   <div class="header-row">
     <div class="title-wrap">
-      <h2 class="title">{{ title }}</h2>
       <p class="subtitle">Review and manage your latest items</p>
     </div>
     <button mat-stroked-button color="primary" (click)="goBack()">
@@ -25,12 +24,9 @@
             <div class="meta">
               <span class="meta-row">
                 <mat-icon>event</mat-icon>
-                <span>{{ item.date | date: 'EEE, MMM d, y, h:mm a' }}</span>
+                <span>{{ item.date | date : 'EEE, MMM d, y, h:mm a' }}</span>
               </span>
-              <span class="meta-row">
-                <mat-icon>location_on</mat-icon>
-                <span>{{ item.location }}</span>
-              </span>
+              
             </div>
           </div>
         </div>

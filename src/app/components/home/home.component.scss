@@ -1,210 +1,586 @@
+// Variables
+$primary-color: #009688; // Teal
+$primary-dark: #00796b;
+$accent-color: #ff7043; // Salmon/Orange
+$text-color: #333;
+$light-gray: #f9f9f9;
+$border-color: #e0e0e0;
+
 .home-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
+  font-family: 'Roboto', sans-serif;
+  color: $text-color;
+  background-color: #fff;
 }
 
-// Hero Card
-.hero-card {
-  text-align: center;
-  margin-bottom: 40px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+// Navigation
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: white;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  padding: 0 20px;
 
-  ::ng-deep .mat-mdc-card-content {
-    padding: 60px 20px;
-  }
-
-  h1 {
-    font-size: 3rem;
-    margin: 0 0 10px 0;
-    font-weight: 700;
-  }
-
-  .subtitle {
-    font-size: 1.25rem;
-    margin: 0 0 30px 0;
-    opacity: 0.9;
-  }
-
-  .button-group {
+  .nav-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 70px;
     display: flex;
-    gap: 16px;
-    justify-content: center;
-    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
 
-    button {
-      min-width: 200px;
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: $primary-color;
 
-      mat-icon {
-        margin-right: 8px;
-      }
+    mat-icon {
+        height: 30px;
+        width: 30px;
+        font-size: 30px;
     }
   }
+
+  .nav-links {
+    display: flex;
+    gap: 30px;
+
+    a {
+      text-decoration: none;
+      color: #666;
+      font-weight: 500;
+      transition: color 0.2s;
+
+      &:hover, &.active {
+        color: $primary-color;
+      }
+    }
+     @media (max-width: 768px) {
+        display: none; // Hide on mobile for now
+    }
+  }
+
+  .search-bar {
+    display: flex;
+    align-items: center;
+    background: #f1f3f4;
+    padding: 8px 16px;
+    border-radius: 24px;
+    width: 300px;
+
+    .search-icon {
+        color: #757575;
+        margin-right: 8px;
+    }
+
+    input {
+        border: none;
+        background: transparent;
+        outline: none;
+        width: 100%;
+        font-size: 0.9rem;
+    }
+
+     @media (max-width: 900px) {
+        display: none;
+    }
+  }
+
+  .auth-buttons {
+      display: flex;
+      gap: 8px;
+      
+      button {
+          color: $primary-color;
+      }
+  }
 }
 
-// Doctors Section
-.doctors-section {
-  padding: 20px 0;
+// Hero Section
+.hero-section {
+  position: relative;
+  height: 500px;
+  // Using a generic medical background or gradient as fallback
+  background: linear-gradient(rgba(255,255,255,0.9), rgba(255,255,255,0.7)), url('https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=2000&q=80');
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  .hero-content {
+    max-width: 800px;
+    padding: 20px;
+
+    h1 {
+      font-size: 3.5rem;
+      font-weight: 800;
+      margin-bottom: 20px;
+      line-height: 1.2;
+      color: #2c3e50;
+
+      .highlight {
+          color: $primary-color;
+      }
+    }
+
+    p {
+      font-size: 1.2rem;
+      color: #555;
+      margin-bottom: 30px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .cta-button {
+        padding: 8px 32px;
+        font-size: 1.1rem;
+        border-radius: 50px;
+        background-color: $accent-color !important; // Use the salmon/red color
+    }
+  }
+  
+  @media (max-width: 768px) {
+      height: 400px;
+      .hero-content h1 { font-size: 2.5rem; }
+  }
+}
+
+// General Section Styles
+.section {
+  padding: 60px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
 
   h2 {
     text-align: center;
     font-size: 2rem;
-    color: #1f2937;
-    margin-bottom: 40px;
+    font-weight: 700;
+    margin-bottom: 50px;
+    color: #2c3e50;
   }
 }
 
-// Loading State
-.loading-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
+// Categories
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 20px;
 
-  p {
-    color: #6b7280;
-    font-size: 1.1rem;
-  }
-}
+  .category-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 15px;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
 
-// No Doctors 
-.no-doctors {
-  text-align: center;
-  padding: 60px 20px;
-  color: #6b7280;
+    &:hover {
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        transform: translateY(-5px);
+        border-color: transparent;
+    }
 
-  .empty-icon {
-    font-size: 64px;
-    width: 64px;
-    height: 64px;
-    color: #9ca3af;
-    margin-bottom: 16px;
-  }
+    .icon-wrapper {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: rgba($primary-color, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 15px;
+        color: $primary-color;
+        
+        mat-icon {
+             font-size: 30px;
+             width: 30px;
+             height: 30px;
+        }
+    }
 
-  p {
-    font-size: 1.1rem;
+    .category-name {
+        font-weight: 600;
+        color: #444;
+        text-align: center;
+    }
   }
 }
 
 // Doctors Grid
 .doctors-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 30px;
+  margin-bottom: 40px;
+
+  .doctor-card-modern {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: transform 0.3s ease;
+    border: 1px solid #f0f0f0;
+
+    &:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+    }
+
+    .doctor-image-wrapper {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 15px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 3px solid #fff;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .doctor-name {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 0 0 5px;
+        color: #333;
+    }
+
+    .doctor-specialty {
+        display: block;
+        color: $primary-color;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        font-weight: 500;
+    }
+
+    .rating {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        color: #ffc107;
+        font-size: 14px;
+
+        mat-icon {
+            font-size: 16px;
+            width: 16px;
+            height: 16px;
+        }
+
+        .review-count {
+            color: #999;
+            margin-left: 5px;
+            font-size: 0.8rem;
+        }
+    }
+
+    .card-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+
+        button {
+            min-width: 90px;
+        }
+    }
+  }
+}
+
+.view-all-container {
+    text-align: center;
+}
+
+// Filters (Simplified)
+.filters-container {
+    margin-bottom: 30px;
+    
+    .filter-row {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        
+        mat-form-field {
+            width: 100%;
+            max-width: 300px;
+        }
+    }
+}
+
+// Packages
+.packages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 24px;
-  padding: 20px 0;
-}
+  margin-bottom: 40px;
 
-// Doctor Card
-.doctor-card {
-  transition: transform 0.2s, box-shadow 0.2s;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-  }
-
-  ::ng-deep .mat-mdc-card-header {
-    justify-content: flex-start;
-    align-items: center;
-  }
-
-  .doctor-avatar {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
+  .package-card {
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    transition: all 0.3s ease;
     overflow: hidden;
-    background-color: #f3f4f6;
 
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    &:hover {
+        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        border-color: transparent;
     }
-  }
 
-  ::ng-deep .mat-mdc-card-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-
-  ::ng-deep .mat-mdc-card-subtitle {
-    margin-top: 8px;
-  }
-
-  mat-chip {
-    font-size: 0.85rem;
-  }
-
-  .doctor-details {
-    margin-top: 16px;
-
-    .detail-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 8px 0;
-      color: #6b7280;
-      font-size: 0.9rem;
-
-      mat-icon {
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-        color: #9ca3af;
-      }
+    .package-tag {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #fff;
     }
-  }
 
-  ::ng-deep .mat-mdc-card-actions {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 16px;
+    h3 {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 10px 0;
+        padding-right: 60px; // Space for tag
+    }
 
+    .pkg-desc {
+        font-size: 0.9rem;
+        color: #666;
+        margin-bottom: 20px;
+        line-height: 1.5;
+        min-height: 60px;
+    }
+
+    .price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 20px;
+
+        .original-price {
+            text-decoration: line-through;
+            color: #999;
+            font-size: 0.9rem;
+        }
+        .current-price {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: $primary-color;
+        }
+    }
+    
     button {
-      mat-icon {
-        margin-right: 4px;
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-      }
+        width: 100%;
     }
   }
 }
 
-// Responsive Design
-@media (max-width: 768px) {
-  .hero-card {
-    h1 {
-      font-size: 2rem;
+// Deals
+.deals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 30px;
+
+    .deal-card {
+        padding: 30px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #333;
+        
+        &.orange-theme {
+            background-color: #fff5f2;
+            .discount-code { color: #ff7043; background: rgba(255, 112, 67, 0.1); }
+        }
+        
+        &.teal-theme {
+            background-color: #e0f2f1;
+            .discount-code { color: #009688; background: rgba(0, 150, 136, 0.1); }
+        }
+
+        .deal-content {
+            flex: 1;
+            padding-right: 20px;
+
+            h3 {
+                font-size: 1.4rem;
+                margin: 0 0 10px;
+            }
+            p {
+                font-size: 0.95rem;
+                margin-bottom: 15px;
+                opacity: 0.8;
+            }
+            .discount-code {
+                display: inline-block;
+                padding: 6px 12px;
+                border-radius: 6px;
+                font-weight: 700;
+                font-size: 0.9rem;
+            }
+        }
+
+        .deal-image {
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            
+            mat-icon {
+                font-size: 60px;
+                width: 60px;
+                height: 60px;
+                opacity: 0.5;
+            }
+        }
+
+        @media(max-width: 500px) {
+            flex-direction: column;
+            text-align: center;
+            .deal-content { padding-right: 0; margin-bottom: 20px; }
+        }
     }
-
-    .button-group {
-      flex-direction: column;
-      align-items: stretch;
-
-      button {
-        width: 100%;
-      }
-    }
-  }
-
-  .doctors-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .doctor-card {
-    ::ng-deep .mat-mdc-card-actions {
-      flex-direction: column;
-      gap: 8px;
-
-      button {
-        width: 100%;
-      }
-    }
-  }
 }
 
+// Features
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 30px;
+    text-align: center;
+
+    .feature-item {
+        padding: 20px;
+        
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 20px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: $accent-color;
+
+            mat-icon {
+                font-size: 30px;
+                width: 30px;
+                height: 30px;
+            }
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+    }
+}
+
+// Testimonials
+.testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 30px;
+
+    .testimonial-card {
+        background: #fff;
+        padding: 30px;
+        border-radius: 16px;
+        border: 1px solid #eee;
+
+        .comment {
+            font-style: italic;
+            color: #555;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+
+            .avatar {
+                color: #ccc;
+                mat-icon {
+                    font-size: 40px;
+                    width: 40px;
+                    height: 40px;
+                }
+            }
+
+            .username {
+                font-weight: 600;
+                color: #333;
+            }
+        }
+    }
+}
+
+// Footer
+.footer {
+    background-color: #263238;
+    color: #fff;
+    padding: 40px 20px;
+    
+    .footer-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+
+        p {
+            margin: 0;
+            opacity: 0.7;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+
+            mat-icon {
+                opacity: 0.7;
+                cursor: pointer;
+                transition: opacity 0.2s;
+                
+                &:hover {
+                    opacity: 1;
+                }
+            }
+        }
+
+         @media(max-width: 600px) {
+            flex-direction: column;
+            gap: 20px;
+        }
+    }
+}

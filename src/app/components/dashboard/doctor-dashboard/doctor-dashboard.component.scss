@@ -48,6 +48,29 @@
   }
 }
 
+.availability-table {
+  width: 100%;
+  
+  th, td {
+    padding: 12px;
+    text-align: left;
+  }
+  
+  .status-active {
+    background-color: #4caf50;
+    color: white;
+  }
+  
+  .status-inactive {
+    background-color: #9e9e9e;
+    color: white;
+  }
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
 .profile-info {
   margin-top: 16px;
 

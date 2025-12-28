@@ -8,6 +8,8 @@ export const RoutePaths = {
   UserDashboard: 'user-dashboard',
   DoctorDashboard: 'doctor-dashboard',
   AdminDashboard: 'admin-dashboard',
+  DoctorProfileCompletion: 'doctor-profile-completion',
+  PatientProfileCompletion: 'patient-profile-completion',
 } as const;
 
 export type AppRoutePath = (typeof RoutePaths)[keyof typeof RoutePaths];

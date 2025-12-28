@@ -41,7 +41,22 @@
             <!-- Specialty Column -->
             <ng-container matColumnDef="specialty">
               <th mat-header-cell *matHeaderCellDef>Specialty</th>
-              <td mat-cell *matCellDef="let doctor">{{ doctor.specialty || 'General Practice' }}</td>
+              <td mat-cell *matCellDef="let doctor">
+                {{ doctor.specialty || 'General Practice' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="profileStatus">
+              <th mat-header-cell *matHeaderCellDef>Profile Status</th>
+              <td mat-cell *matCellDef="let doctor">
+                <mat-chip-set>
+                  <mat-chip
+                    [class]="isProfileComplete(doctor) ? 'status-complete' : 'status-incomplete'"
+                  >
+                    {{ getProfileStatusLabel(doctor) }}
+                  </mat-chip>
+                </mat-chip-set>
+              </td>
             </ng-container>
 
             <!-- Status Column -->
@@ -61,15 +76,21 @@
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let doctor">
                 <div class="action-buttons">
-                  <button mat-raised-button color="primary" 
-                          (click)="approveDoctor(doctor)"
-                          [disabled]="doctor.status === 'approved'">
+                  <button
+                    mat-raised-button
+                    color="primary"
+                    (click)="approveDoctor(doctor)"
+                    [disabled]="doctor.status === 'approved'"
+                  >
                     <mat-icon>check</mat-icon>
                     Approve
                   </button>
-                  <button mat-raised-button color="warn" 
-                          (click)="rejectDoctor(doctor)"
-                          [disabled]="doctor.status === 'rejected'">
+                  <button
+                    mat-raised-button
+                    color="warn"
+                    (click)="rejectDoctor(doctor)"
+                    [disabled]="doctor.status === 'rejected'"
+                  >
                     <mat-icon>close</mat-icon>
                     Reject
                   </button>
@@ -78,8 +99,65 @@
             </ng-container>
 
             <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
           </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Slot Configuration</mat-card-title>
+        <mat-card-subtitle>
+          Control which slot durations doctors can choose when setting availability
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="slotConfigLoading" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading slot configuration...</p>
+        </div>
+
+        <div *ngIf="!slotConfigLoading" class="slot-config-form">
+          <p class="hint">
+            Select one or more durations. Doctors will only be able to create slots with these
+            lengths.
+          </p>
+
+          <div class="duration-options">
+            <mat-checkbox
+              *ngFor="let duration of availableDurations"
+              color="primary"
+              [checked]="selectedDurations.includes(duration)"
+              (change)="toggleDuration(duration, $event.checked)"
+            >
+              {{ duration }} minutes
+            </mat-checkbox>
+          </div>
+
+          <div class="selected-chip-list" *ngIf="selectedDurations.length > 0">
+            <span>Currently allowed:</span>
+            <mat-chip-set>
+              <mat-chip *ngFor="let duration of selectedDurations">{{ duration }} min</mat-chip>
+            </mat-chip-set>
+          </div>
+
+          <div class="actions">
+            <button
+              mat-raised-button
+              color="primary"
+              (click)="saveSlotConfig()"
+              [disabled]="slotConfigSaving"
+            >
+              <mat-icon>save</mat-icon>
+              Save Configuration
+            </button>
+            <mat-progress-spinner
+              *ngIf="slotConfigSaving"
+              diameter="30"
+              mode="indeterminate"
+            ></mat-progress-spinner>
+          </div>
         </div>
       </mat-card-content>
     </mat-card>
