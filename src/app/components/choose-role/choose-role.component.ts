@@ -33,9 +33,8 @@ export class ChooseRoleComponent implements OnInit, OnDestroy {
       const profile = await this.keycloak.loadUserProfile();
 
       this.user = {
-        name: `${profile?.firstName} ${profile.lastName}`,
         email: profile?.email,
-        username: profile?.username,
+        username: profile?.username || '',
       };
     }
   }
@@ -63,9 +62,8 @@ export class ChooseRoleComponent implements OnInit, OnDestroy {
     }
 
     this.user = {
-      name: `${profile?.firstName} ${profile.lastName}`,
       email: profile?.email,
-      username: profile?.username,
+      username: profile?.username || '',
       keycloakId: keycloakId,
     };
 

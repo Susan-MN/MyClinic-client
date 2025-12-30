@@ -1,8 +1,9 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-
+import { Router, NavigationEnd } from '@angular/router';
+import { filter, takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -39,13 +40,14 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   private readonly keycloak = inject(Keycloak);
   private readonly doctorService = inject(DoctorService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
+  private destroy$ = new Subject<void>();
 
   doctors: Doctor[] = [];
   filteredDoctors: Doctor[] = [];
@@ -53,6 +55,7 @@ export class HomeComponent implements OnInit {
   searchText = '';
   selectedSpecialty = 'All';
   loading = false;
+  isAuthenticated = false;
 
   // Mock data for categories
   categories = [
@@ -151,7 +154,26 @@ export class HomeComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.checkAuthentication();
     this.loadDoctors();
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.checkAuthentication();
+      });
+  }
+
+  private checkAuthentication(): void {
+    this.isAuthenticated = this.keycloak?.authenticated || false;
+    this.cdr.detectChanges();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   private loadDoctors(): void {
@@ -232,6 +254,12 @@ export class HomeComponent implements OnInit {
   onLogin() {
     this.keycloak.login({
       redirectUri: `${window.location.origin}`,
+    });
+  }
+
+  async onLogout() {
+    await this.keycloak.logout({
+      redirectUri: window.location.origin,
     });
   }
 

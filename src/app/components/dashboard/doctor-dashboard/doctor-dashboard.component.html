@@ -99,7 +99,7 @@
         </div>
 
         <!-- Status Messages -->
-        <div *ngIf="myProfile.status === 'pending'" class="status-message warning">
+        <div *ngIf="myProfile.status === 'Pending'" class="status-message warning">
           <mat-icon>info</mat-icon>
           <div>
             <p><strong>Your account is pending approval.</strong></p>
@@ -107,12 +107,12 @@
           </div>
         </div>
 
-        <div *ngIf="myProfile.status === 'approved'" class="status-message success">
+        <div *ngIf="myProfile.status === 'Approved'" class="status-message success">
           <mat-icon>check_circle</mat-icon>
           <p>Your account has been approved! You have full access to the system.</p>
         </div>
 
-        <div *ngIf="myProfile.status === 'rejected'" class="status-message error">
+        <div *ngIf="myProfile.status === 'Declined'" class="status-message error">
           <mat-icon>cancel</mat-icon>
           <p>Your account has been rejected. Please contact the administrator for more information.</p>
         </div>
@@ -338,7 +338,7 @@
                     mat-button
                     color="warn"
                     (click)="cancelAppointment(appointment.id)"
-                    [disabled]="appointment.status === 'cancelled'"
+                    [disabled]="appointment.status === 'Cancelled'"
                   >
                     <mat-icon>cancel</mat-icon>
                     Cancel

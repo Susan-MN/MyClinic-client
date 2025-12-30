@@ -1,18 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { BookingDialog } from './booking-dialog';
+import { BookingDialogComponent } from './booking-dialog';
 
-describe('BookingDialog', () => {
-  let component: BookingDialog;
-  let fixture: ComponentFixture<BookingDialog>;
+describe('BookingDialogComponent', () => {
+  let component: BookingDialogComponent;
+  let fixture: ComponentFixture<BookingDialogComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BookingDialog]
-    })
-    .compileComponents();
+      imports: [BookingDialogComponent],
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(BookingDialog);
+    fixture = TestBed.createComponent(BookingDialogComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

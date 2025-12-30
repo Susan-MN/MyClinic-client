@@ -87,7 +87,7 @@ export class UserDashboardComponent implements OnInit {
           name: doc.username || 'Doctor',
           email: doc.email,
           specialization: doc.specialty || 'General Practice',
-          date: doc.createdAt || new Date().toISOString(),
+          date: new Date().toISOString(),
           imageUrl: doc.imageUrl || 'assets/doctors/default.jpg',
           status: 'Confirmed' as 'Confirmed' | 'Pending' | 'Cancelled',
         }));

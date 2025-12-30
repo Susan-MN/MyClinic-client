@@ -102,7 +102,7 @@ export class DoctorDashboardComponent implements OnInit {
           this.router.navigate([`/${RoutePaths.DoctorProfileCompletion}`], { replaceUrl: true });
           return;
         }
-        if (profile.status === 'approved') {
+        if (profile.status === 'Approved') {
           this.loadSlotDurations();
           this.loadAvailability();
           this.loadAppointments();
@@ -190,30 +190,37 @@ export class DoctorDashboardComponent implements OnInit {
       return null;
     }
 
-    const normalized = status.toString().trim().toLowerCase();
-    switch (normalized) {
+    const normalized = status.toString().trim();
+    // Handle both lowercase and capitalized versions
+    const lower = normalized.toLowerCase();
+    switch (lower) {
       case '1':
       case 'approved':
-        return 'approved';
+        return 'Approved';
       case '0':
       case 'pending':
-        return 'pending';
+        return 'Pending';
       case '2':
       case 'rejected':
-        return 'rejected';
+      case 'declined':
+        return 'Declined';
       default:
+        // If already capitalized, return as-is
+        if (normalized === 'Approved' || normalized === 'Pending' || normalized === 'Declined') {
+          return normalized;
+        }
         return normalized || null;
     }
   }
 
   // Check if doctor is approved
   get isApproved(): boolean {
-    return this.normalizeStatus(this.myProfile?.status) === 'approved';
+    return this.myProfile?.status === 'Approved';
   }
 
   // Check if doctor is pending
   get isPending(): boolean {
-    return this.normalizeStatus(this.myProfile?.status) === 'pending';
+    return this.myProfile?.status === 'Pending';
   }
   private loadAvailability(): void {
     if (!this.isApproved) {
@@ -257,14 +264,107 @@ export class DoctorDashboardComponent implements OnInit {
     }
   }
 
+  private validateWorkingDays(days: string[]): boolean {
+    if (!days || days.length === 0) {
+      return false;
+    }
+
+    const validDays = [
+      'MONDAY',
+      'TUESDAY',
+      'WEDNESDAY',
+      'THURSDAY',
+      'FRIDAY',
+      'SATURDAY',
+      'SUNDAY',
+    ];
+
+    // Check all days are valid
+    for (const day of days) {
+      if (!validDays.includes(day.toUpperCase())) {
+        return false;
+      }
+    }
+
+    // Check for duplicates
+    const uniqueDays = new Set(days.map((d) => d.toUpperCase()));
+    if (uniqueDays.size !== days.length) {
+      return false;
+    }
+
+    return true;
+  }
+
   canSaveAvailability(): boolean {
-    return (
-      this.selectedDays.length > 0 &&
-      !!this.startTime &&
-      !!this.endTime &&
-      !!this.slotDuration &&
-      this.startTime < this.endTime
-    );
+    if (this.selectedDays.length === 0 || !this.startTime || !this.endTime || !this.slotDuration) {
+      return false;
+    }
+
+    // Validate time format (HH:mm)
+    const timeRegex = /^([0-1][0-9]|2[0-3]):[0-5][0-9]$/;
+    if (!timeRegex.test(this.startTime) || !timeRegex.test(this.endTime)) {
+      return false;
+    }
+
+    // Validate start time is before end time
+    const startMinutes = this.timeStringToMinutes(this.startTime);
+    const endMinutes = this.timeStringToMinutes(this.endTime);
+
+    if (startMinutes >= endMinutes) {
+      return false;
+    }
+
+    // Validate slot duration fits in time range
+    const timeRange = endMinutes - startMinutes;
+    if (this.slotDuration > timeRange) {
+      return false;
+    }
+    if (timeRange < this.slotDuration!) {
+      return false;
+    }
+    if (!this.slotDurations.includes(this.slotDuration!)) {
+      return false;
+    }
+    if (!this.validateWorkingDays(this.selectedDays)) {
+      return false;
+    }
+    return true;
+  }
+
+  private timeStringToMinutes(time: string): number {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  }
+
+  private hasOverlappingAvailability(newAvailability: UpdateAvailabilityRequest): boolean {
+    // Check if new availability overlaps with existing ones
+    for (const existing of this.availabilityList) {
+      if (existing.id === this.editingAvailabilityId) {
+        continue; // Skip the one being edited
+      }
+
+      // Check if working days overlap
+      const hasCommonDay = newAvailability.workingDays.some((day) =>
+        existing.workingDays.includes(day)
+      );
+
+      if (hasCommonDay) {
+        // Check if time ranges overlap
+        const newStart = this.timeStringToMinutes(newAvailability.startTime);
+        const newEnd = this.timeStringToMinutes(newAvailability.endTime);
+        const existingStart = this.timeStringToMinutes(existing.startTime);
+        const existingEnd = this.timeStringToMinutes(existing.endTime);
+
+        if (
+          (newStart >= existingStart && newStart < existingEnd) ||
+          (newEnd > existingStart && newEnd <= existingEnd) ||
+          (newStart <= existingStart && newEnd >= existingEnd)
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   saveAvailability(): void {
@@ -283,6 +383,14 @@ export class DoctorDashboardComponent implements OnInit {
       acceptBookings: this.isActive,
     };
 
+    if (this.hasOverlappingAvailability(payload)) {
+      this.snackBar.open(
+        'This availability overlaps with an existing schedule. Please adjust the time or days.',
+        'Close',
+        { duration: 5000 }
+      );
+      return;
+    }
     console.log('Saving availability with payload:', payload);
     console.log('Selected days:', this.selectedDays);
     console.log('Time range:', this.startTime, '-', this.endTime);

@@ -23,7 +23,7 @@ import { Role } from '../../../models/roles.enum';
 import { SlotConfigService } from '../../../services/slot-config.service';
 import type { SlotConfig } from '../../../models/slot-config';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { GenericTable, GenericTableItem } from '../../shared/generic-table/generic-table';
+import { GenericTableItem } from '../../shared/generic-table/generic-table';
 import { Router } from '@angular/router';
 
 @Component({
@@ -40,7 +40,6 @@ import { Router } from '@angular/router';
     MatChipsModule,
     MatCheckboxModule,
     MatSnackBarModule,
-    GenericTable,
   ],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
@@ -177,8 +176,10 @@ export class AdminDashboard implements OnInit {
 
     this.slotConfigSaving = true;
     const payload: SlotConfig = {
-      ...this.slotConfig,
+      id: this.slotConfig?.id || '',
       allowedDurations: [...this.selectedDurations],
+      ...(this.slotConfig?.createdAt && { createdAt: this.slotConfig.createdAt }),
+      ...(this.slotConfig?.updatedAt && { updatedAt: this.slotConfig.updatedAt }),
     };
 
     this.slotConfigService.updateSlotConfig(payload).subscribe({
@@ -213,7 +214,7 @@ export class AdminDashboard implements OnInit {
         console.log(' Doctor approved successfully:', updatedDoctor);
         const index = this.doctors.findIndex((d) => d.id === doctor.id);
         if (index !== -1) {
-          this.doctors[index] = { ...this.doctors[index], status: 'approved' };
+          this.doctors[index] = { ...this.doctors[index], status: 'Approved' };
           this.doctors = [...this.doctors];
           this.cdr.markForCheck();
         }
@@ -237,7 +238,7 @@ export class AdminDashboard implements OnInit {
 
         const index = this.doctors.findIndex((d) => d.id === doctor.id);
         if (index !== -1) {
-          this.doctors[index] = { ...this.doctors[index], status: 'rejected' };
+          this.doctors[index] = { ...this.doctors[index], status: 'Declined' };
           this.doctors = [...this.doctors];
           this.cdr.markForCheck();
         }
@@ -261,7 +262,7 @@ export class AdminDashboard implements OnInit {
       specialization: d.specialty ?? 'General Practice',
       date: new Date(),
       status:
-        d.status === 'approved' ? 'Confirmed' : d.status === 'rejected' ? 'Cancelled' : 'Pending',
+        d.status === 'Approved' ? 'Confirmed' : d.status === 'Declined' ? 'Cancelled' : 'Pending',
       imageUrl: d.imageUrl,
     }));
   }

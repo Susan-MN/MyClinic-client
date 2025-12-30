@@ -80,7 +80,7 @@
                     mat-raised-button
                     color="primary"
                     (click)="approveDoctor(doctor)"
-                    [disabled]="doctor.status === 'approved'"
+                    [disabled]="doctor.status === 'Approved'"
                   >
                     <mat-icon>check</mat-icon>
                     Approve
@@ -89,7 +89,7 @@
                     mat-raised-button
                     color="warn"
                     (click)="rejectDoctor(doctor)"
-                    [disabled]="doctor.status === 'rejected'"
+                    [disabled]="doctor.status === 'Declined'"
                   >
                     <mat-icon>close</mat-icon>
                     Reject

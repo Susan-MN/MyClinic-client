@@ -325,7 +325,7 @@ export class BookingDialogComponent implements OnInit {
               apt.appointmentDate === slot.date &&
               apt.startTime === slot.startTime &&
               apt.endTime === slot.endTime &&
-              apt.status !== 'cancelled'
+              apt.status !== 'Cancelled'
           );
           if (matchingAppointment && !slot.isBooked) {
             slot.isBooked = true;
@@ -406,7 +406,7 @@ export class BookingDialogComponent implements OnInit {
       const endTime = this.minutesToTimeString(current + slotDuration);
 
       slots.push({
-        doctorId: this.doctor.id!,
+        doctorId: String(this.doctor.id!),
         date: dateString,
         startTime: startTime,
         endTime: endTime,
@@ -457,7 +457,7 @@ export class BookingDialogComponent implements OnInit {
               apt.appointmentDate === slot.date &&
               apt.startTime === slot.startTime &&
               apt.endTime === slot.endTime &&
-              apt.status !== 'cancelled'
+              apt.status !== 'Cancelled'
           );
           if (matchingAppointment) {
             slot.isBooked = true;
