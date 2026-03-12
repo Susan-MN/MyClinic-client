@@ -25,6 +25,9 @@ import type { SlotConfig } from '../../../models/slot-config';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { GenericTableItem } from '../../shared/generic-table/generic-table';
 import { Router } from '@angular/router';
+import { ExceptionService } from '../../../services/exception.service';
+import { AvailabilityException } from '../../../models/availability-exception';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -40,6 +43,7 @@ import { Router } from '@angular/router';
     MatChipsModule,
     MatCheckboxModule,
     MatSnackBarModule,
+    MatDatepickerModule,
   ],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
@@ -53,6 +57,7 @@ export class AdminDashboard implements OnInit {
   private readonly slotConfigService = inject(SlotConfigService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
+  private readonly exceptionService = inject(ExceptionService);
 
   doctors: Doctor[] = [];
   doctorData: GenericTableItem[] = [];
@@ -70,12 +75,136 @@ export class AdminDashboard implements OnInit {
   slotConfig: SlotConfig | null = null;
   availableDurations: number[] = [15, 30, 45, 60];
   selectedDurations: number[] = [];
+  pendingExceptions: AvailabilityException[] = [];
+  allExceptions: AvailabilityException[] = [];
+  exceptionsLoading = false;
+  showAllExceptions = false;
 
   // Sync admin profile on dashboard load
   async ngOnInit() {
     await this.syncAdminProfile();
     this.loadDoctors();
     this.loadSlotConfig();
+    this.loadPendingExceptions();
+  }
+
+  // Load pending exceptions
+  loadPendingExceptions(): void {
+    this.exceptionsLoading = true;
+    this.exceptionService.getAllPendingExceptions().subscribe({
+      next: (exceptions) => {
+        this.pendingExceptions = exceptions;
+        this.exceptionsLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: Error) => {
+        console.error('Error loading pending exceptions:', err);
+        this.exceptionsLoading = false;
+        // Don't show error if endpoint doesn't exist (404)
+        if (!err.message.includes('404')) {
+          this.snackBar.open('Failed to load exception requests', 'Close', { duration: 3000 });
+        }
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // Load all exceptions
+  loadAllExceptions(): void {
+    this.exceptionsLoading = true;
+    this.exceptionService.getAllExceptions().subscribe({
+      next: (exceptions) => {
+        this.allExceptions = exceptions;
+        this.exceptionsLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err: Error) => {
+        console.error('Error loading all exceptions:', err);
+        this.exceptionsLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // Approve exception
+  approveException(exception: AvailabilityException): void {
+    if (!exception.id) {
+      this.snackBar.open('Invalid exception ID', 'Close', { duration: 3000 });
+      return;
+    }
+
+    this.exceptionService.approveException(exception.id).subscribe({
+      next: () => {
+        // Remove from pending list
+        this.pendingExceptions = this.pendingExceptions.filter((e) => e.id !== exception.id);
+        this.snackBar.open(`Exception approved for ${exception.doctorName || 'doctor'}`, 'Close', {
+          duration: 3000,
+        });
+        this.cdr.markForCheck();
+      },
+      error: (err: Error) => {
+        console.error('Error approving exception:', err);
+        this.snackBar.open(`Failed to approve exception: ${err.message}`, 'Close', {
+          duration: 3000,
+        });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // Reject exception
+  rejectException(exception: AvailabilityException): void {
+    if (!exception.id) {
+      this.snackBar.open('Invalid exception ID', 'Close', { duration: 3000 });
+      return;
+    }
+
+    if (
+      !confirm(
+        `Are you sure you want to reject this exception?\n\nDoctor: ${
+          exception.doctorName || 'Unknown'
+        }\nType: ${exception.exceptionType}\nDate: ${exception.exceptionDate}`
+      )
+    ) {
+      return;
+    }
+
+    this.exceptionService.rejectException(exception.id).subscribe({
+      next: () => {
+        // Remove from pending list
+        this.pendingExceptions = this.pendingExceptions.filter((e) => e.id !== exception.id);
+        this.snackBar.open(`Exception rejected for ${exception.doctorName || 'doctor'}`, 'Close', {
+          duration: 3000,
+        });
+        this.cdr.markForCheck();
+      },
+      error: (err: Error) => {
+        console.error('Error rejecting exception:', err);
+        this.snackBar.open(`Failed to reject exception: ${err.message}`, 'Close', {
+          duration: 3000,
+        });
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  // Format date for display
+  formatDateForDisplay(date: string): string {
+    return new Date(date).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  // Toggle view between pending and all exceptions
+  toggleExceptionsView(): void {
+    this.showAllExceptions = !this.showAllExceptions;
+    if (this.showAllExceptions) {
+      this.loadAllExceptions();
+    } else {
+      this.loadPendingExceptions();
+    }
   }
 
   private async syncAdminProfile() {
@@ -153,7 +282,7 @@ export class AdminDashboard implements OnInit {
         this.slotConfigLoading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error loading slot config:', err);
         this.selectedDurations = [30];
         this.slotConfigLoading = false;
@@ -189,7 +318,7 @@ export class AdminDashboard implements OnInit {
         this.snackBar.open('Slot configuration updated', 'Close', { duration: 2500 });
         this.cdr.markForCheck();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error updating slot config:', err);
         this.slotConfigSaving = false;
         this.snackBar.open('Failed to save slot configuration', 'Close', { duration: 3000 });

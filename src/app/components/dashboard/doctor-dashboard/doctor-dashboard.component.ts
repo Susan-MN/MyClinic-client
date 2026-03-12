@@ -19,12 +19,19 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ProfileService } from '../../../services/profile-service';
 import { RoutePaths } from '../../../constants/routes';
 import { Doctor } from '../../../models/doctor.model';
-import type { DoctorAvailability } from '../../../models/doctor-availability';
 import type { Appointment } from '../../../models/appointment';
 import { AvailabilityService } from '../../../services/availability.service';
 import { SlotConfigService } from '../../../services/slot-config.service';
 import { AppointmentService } from '../../../services/appointment.service';
-import type { UpdateAvailabilityRequest } from '../../../models/update-availability-request';
+import { ExceptionService } from '../../../services/exception.service';
+import { AvailabilityDay, AvailabilitySchedule } from '../../../models/availability-day';
+import {
+  AvailabilityException,
+  CreateExceptionRequest,
+  CreateExceptionRangeRequest,
+  UpdateExceptionRequest,
+} from '../../../models/availability-exception';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 @Component({
   selector: 'app-doctor-dashboard',
@@ -44,6 +51,7 @@ import type { UpdateAvailabilityRequest } from '../../../models/update-availabil
     MatCheckboxModule,
     MatTableModule,
     MatSnackBarModule,
+    MatDatepickerModule,
   ],
   templateUrl: './doctor-dashboard.component.html',
   styleUrls: ['./doctor-dashboard.component.scss'],
@@ -58,6 +66,7 @@ export class DoctorDashboardComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly profileService = inject(ProfileService);
+  private readonly exceptionService = inject(ExceptionService);
 
   myProfile: Doctor | null = null;
   loading = true;
@@ -70,12 +79,32 @@ export class DoctorDashboardComponent implements OnInit {
   endTime = '17:00';
   slotDuration: number | null = null;
   isActive = true;
-  availabilityRecord: DoctorAvailability | null = null;
-  availabilityList: DoctorAvailability[] = [];
-  editingAvailabilityId: string | null = null;
+  availabilityDays: AvailabilityDay[] = [];
+  availabilitySchedule: AvailabilitySchedule | null = null;
+  editingAvailabilityId: number | null = null;
   isAddingNew = false;
   weekDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-
+  exceptions: AvailabilityException[] = [];
+  exceptionsLoading = false;
+  showExceptionForm = false;
+  exceptionForm: {
+    startDate: Date | null;
+    endDate: Date | null;
+    isAvailable: boolean;
+    customStartTime: string;
+    customEndTime: string;
+    reason: string;
+    exceptionType: 'Leave' | 'Holiday' | 'SpecialHours' | 'Blocked';
+  } = {
+    startDate: null,
+    endDate: null,
+    isAvailable: false,
+    customStartTime: '',
+    customEndTime: '',
+    reason: '',
+    exceptionType: 'Leave',
+  };
+  editingExceptionId: number | null = null;
   appointmentsLoading = false;
   appointments: Appointment[] = [];
 
@@ -85,14 +114,16 @@ export class DoctorDashboardComponent implements OnInit {
   ngOnInit() {
     this.loadMyProfile();
     this.loadSlotDurations();
-    this.loadAvailability();
+    this.loadAvailabilityDays();
     this.loadAppointments();
+    this.loadExceptions();
   }
 
   loadMyProfile() {
     this.doctorService.getMyProfile().subscribe({
       next: (profile: Doctor) => {
         this.myProfile = profile;
+        console.log('Doctor status:', profile.status, 'Type:', typeof profile.status);
         this.loading = false;
         this.errorMessage = null;
         this.cdr.detectChanges();
@@ -104,7 +135,7 @@ export class DoctorDashboardComponent implements OnInit {
         }
         if (profile.status === 'Approved') {
           this.loadSlotDurations();
-          this.loadAvailability();
+          this.loadAvailabilityDays();
           this.loadAppointments();
         } else {
           this.loadSlotDurations();
@@ -137,7 +168,7 @@ export class DoctorDashboardComponent implements OnInit {
         }
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error loading slot durations:', err);
         this.slotDurations = [15, 30, 45, 60];
         this.slotDuration = this.slotDurations[0];
@@ -145,6 +176,229 @@ export class DoctorDashboardComponent implements OnInit {
       },
     });
   }
+  private loadExceptions(): void {
+    if (!this.isApproved) {
+      return;
+    }
+    this.exceptionsLoading = true;
+    this.exceptionService.getMyExceptions().subscribe({
+      next: (exceptions) => {
+        this.exceptions = exceptions;
+        this.exceptionsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err: Error) => {
+        console.error('Error loading exceptions:', err);
+        this.exceptionsLoading = false;
+        if (!err.message.includes('404')) {
+          this.snackBar.open('Failed to load exceptions', 'Close', { duration: 3000 });
+        }
+        this.cdr.detectChanges();
+      },
+    });
+  }
+  // Open exception form
+  openExceptionForm(exception?: AvailabilityException): void {
+    if (exception) {
+      this.editingExceptionId = exception.id || null;
+      this.exceptionForm = {
+        startDate: new Date(exception.exceptionDate),
+        endDate: new Date(exception.exceptionDate), // Single date, but allow editing
+        isAvailable: exception.isAvailable,
+        customStartTime: exception.customStartTime || '',
+        customEndTime: exception.customEndTime || '',
+        reason: exception.reason || '',
+        exceptionType: exception.exceptionType,
+      };
+    } else {
+      this.editingExceptionId = null;
+      this.exceptionForm = {
+        startDate: null,
+        endDate: null,
+        isAvailable: false,
+        customStartTime: '',
+        customEndTime: '',
+        reason: '',
+        exceptionType: 'Leave',
+      };
+    }
+    this.showExceptionForm = true;
+  }
+
+  // Save exception (supports date ranges)
+  saveException(): void {
+    if (!this.exceptionForm.startDate) {
+      this.snackBar.open('Please select a start date', 'Close', { duration: 3000 });
+      return;
+    }
+
+    // If end date is provided, create range; otherwise single date
+    if (this.exceptionForm.endDate && this.exceptionForm.endDate > this.exceptionForm.startDate) {
+      const request: CreateExceptionRangeRequest = {
+        startDate: this.formatDateForAPI(this.exceptionForm.startDate),
+        endDate: this.formatDateForAPI(this.exceptionForm.endDate),
+        isAvailable: this.exceptionForm.isAvailable,
+        customStartTime: this.exceptionForm.customStartTime || undefined,
+        customEndTime: this.exceptionForm.customEndTime || undefined,
+        reason: this.exceptionForm.reason || undefined,
+        exceptionType: this.exceptionForm.exceptionType,
+      };
+      console.log('Sending exception range request:', request);
+      this.exceptionService.createExceptionRange(request).subscribe({
+        next: (created) => {
+          if (!Array.isArray(created)) {
+            console.error('Expected array but got:', created);
+            this.snackBar.open('Invalid response from server', 'Close', { duration: 3000 });
+            this.cdr.detectChanges();
+            return;
+          }
+          this.exceptions.push(...created);
+          this.exceptions = [...this.exceptions];
+          this.cancelExceptionForm();
+          this.snackBar.open('Exception range added successfully', 'Close', { duration: 2500 });
+          this.cdr.detectChanges();
+        },
+        error: (err: Error) => {
+          console.error('Error creating exception range:', err);
+          this.snackBar.open(`Failed to add exception: ${err.message}`, 'Close', {
+            duration: 3000,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    } else {
+      // Single date exception
+      const request: CreateExceptionRequest = {
+        exceptionDate: this.formatDateForAPI(this.exceptionForm.startDate),
+        isAvailable: this.exceptionForm.isAvailable,
+        customStartTime: this.exceptionForm.customStartTime || undefined,
+        customEndTime: this.exceptionForm.customEndTime || undefined,
+        reason: this.exceptionForm.reason || undefined,
+        exceptionType: this.exceptionForm.exceptionType,
+      };
+
+      if (this.editingExceptionId) {
+        const updateRequest: UpdateExceptionRequest = request;
+        this.exceptionService.updateException(this.editingExceptionId, updateRequest).subscribe({
+          next: (updated) => {
+            const index = this.exceptions.findIndex((e) => e.id === updated.id);
+            if (index !== -1) {
+              this.exceptions[index] = updated;
+              this.exceptions = [...this.exceptions];
+            }
+            this.cancelExceptionForm();
+            this.snackBar.open('Exception updated successfully', 'Close', { duration: 2500 });
+            this.cdr.detectChanges();
+          },
+          error: (err: Error) => {
+            console.error('Error updating exception:', err);
+            this.snackBar.open(`Failed to update exception: ${err.message}`, 'Close', {
+              duration: 3000,
+            });
+            this.cdr.detectChanges();
+          },
+        });
+      } else {
+        this.exceptionService.createException(request).subscribe({
+          next: (created) => {
+            this.exceptions.push(created);
+            this.exceptions = [...this.exceptions];
+            this.cancelExceptionForm();
+            this.snackBar.open('Exception added successfully', 'Close', { duration: 2500 });
+            this.cdr.detectChanges();
+          },
+          error: (err: Error) => {
+            console.error('Error creating exception:', err);
+            this.snackBar.open(`Failed to add exception: ${err.message}`, 'Close', {
+              duration: 3000,
+            });
+            this.cdr.detectChanges();
+          },
+        });
+      }
+    }
+  }
+
+  // Delete exception
+  deleteException(exception: AvailabilityException): void {
+    if (!exception.id) return;
+
+    if (
+      !confirm(
+        `Are you sure you want to delete this exception?\n\nDate: ${exception.exceptionDate}\nType: ${exception.exceptionType}`
+      )
+    ) {
+      return;
+    }
+
+    this.exceptionService.deleteException(exception.id).subscribe({
+      next: () => {
+        this.exceptions = this.exceptions.filter((e) => e.id !== exception.id);
+        this.snackBar.open('Exception deleted successfully', 'Close', { duration: 2500 });
+        this.cdr.detectChanges();
+      },
+      error: (err: Error) => {
+        console.error('Error deleting exception:', err);
+        this.snackBar.open(`Failed to delete exception: ${err.message}`, 'Close', {
+          duration: 3000,
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  // Cancel exception form
+  cancelExceptionForm(): void {
+    this.showExceptionForm = false;
+    this.editingExceptionId = null;
+    this.exceptionForm = {
+      startDate: null,
+      endDate: null,
+      isAvailable: false,
+      customStartTime: '',
+      customEndTime: '',
+      reason: '',
+      exceptionType: 'Leave',
+    };
+  }
+
+  // Format date for API (YYYY-MM-DD)
+  private formatDateForAPI(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  // Format date for display
+  formatDateForDisplay(date: string): string {
+    return new Date(date).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  // Helper: Convert day name to day of week number
+  private getDayOfWeekNumber(dayName: string): number | null {
+    const dayMap: Record<string, number> = {
+      SUNDAY: 0,
+      MONDAY: 1,
+      TUESDAY: 2,
+      WEDNESDAY: 3,
+      THURSDAY: 4,
+      FRIDAY: 5,
+      SATURDAY: 6,
+    };
+    return dayMap[dayName.toUpperCase()] ?? null;
+  }
+
+  // Helper: Convert day of week number to day name
+  getDayName(dayOfWeek: number): string {
+    const days = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    return days[dayOfWeek] || '';
+  }
+
   // Profile update methods
   startEditingProfile(): void {
     this.isEditingProfile = true;
@@ -175,7 +429,7 @@ export class DoctorDashboardComponent implements OnInit {
         });
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error updating profile:', err);
         this.snackBar.open('Failed to update profile', 'Close', {
           duration: 3000,
@@ -222,29 +476,30 @@ export class DoctorDashboardComponent implements OnInit {
   get isPending(): boolean {
     return this.myProfile?.status === 'Pending';
   }
-  private loadAvailability(): void {
-    if (!this.isApproved) {
-      return;
-    }
+  private loadAvailabilityDays(): void {
     this.availabilityLoading = true;
-    this.availabilityService.getAllMyAvailability().subscribe({
-      next: (availabilities) => {
-        this.availabilityList = availabilities;
+    this.availabilityService.getMyAvailabilityDays().subscribe({
+      next: (days) => {
+        this.availabilityDays = days;
 
-        if (availabilities.length > 0 && !this.availabilityRecord) {
-          const first = availabilities[0];
-          this.availabilityRecord = first;
-          this.selectedDays = [...first.workingDays];
-          this.startTime = first.startTime;
-          this.endTime = first.endTime;
-          this.slotDuration = first.slotDuration;
-          this.isActive = first.isActive;
+        // Pre-fill form with first day's settings if available
+        if (days.length > 0) {
+          const firstDay = days[0];
+          this.startTime = firstDay.startTime;
+          this.endTime = firstDay.endTime;
+          this.slotDuration = firstDay.slotDuration;
+          this.isActive = firstDay.isActive;
+
+          // Pre-select days that have availability
+          this.selectedDays = days
+            .filter((d) => d.isActive)
+            .map((d) => this.getDayName(d.dayOfWeek));
         }
         this.availabilityLoading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
-        console.error('Error loading availability:', err);
+      error: (err: Error) => {
+        console.error('Error loading availability days:', err);
         this.availabilityLoading = false;
         if (!err.message.includes('403') && !err.message.includes('404')) {
           this.snackBar.open('Failed to load availability', 'Close', {
@@ -336,35 +591,30 @@ export class DoctorDashboardComponent implements OnInit {
     return hours * 60 + minutes;
   }
 
-  private hasOverlappingAvailability(newAvailability: UpdateAvailabilityRequest): boolean {
-    // Check if new availability overlaps with existing ones
-    for (const existing of this.availabilityList) {
-      if (existing.id === this.editingAvailabilityId) {
-        continue; // Skip the one being edited
-      }
-
-      // Check if working days overlap
-      const hasCommonDay = newAvailability.workingDays.some((day) =>
-        existing.workingDays.includes(day)
-      );
-
-      if (hasCommonDay) {
-        // Check if time ranges overlap
-        const newStart = this.timeStringToMinutes(newAvailability.startTime);
-        const newEnd = this.timeStringToMinutes(newAvailability.endTime);
-        const existingStart = this.timeStringToMinutes(existing.startTime);
-        const existingEnd = this.timeStringToMinutes(existing.endTime);
-
-        if (
-          (newStart >= existingStart && newStart < existingEnd) ||
-          (newEnd > existingStart && newEnd <= existingEnd) ||
-          (newStart <= existingStart && newEnd >= existingEnd)
-        ) {
-          return true;
-        }
-      }
+  private hasOverlappingAvailability(
+    dayOfWeek: number,
+    startTime: string,
+    endTime: string
+  ): boolean {
+    // Check if new availability overlaps with existing ones for the same day
+    const existingDay = this.availabilityDays.find(
+      (d) => d.dayOfWeek === dayOfWeek && d.id !== this.editingAvailabilityId
+    );
+    if (!existingDay || !existingDay.isActive) {
+      return false;
     }
-    return false;
+
+    // Check if time ranges overlap
+    const newStart = this.timeStringToMinutes(startTime);
+    const newEnd = this.timeStringToMinutes(endTime);
+    const existingStart = this.timeStringToMinutes(existingDay.startTime);
+    const existingEnd = this.timeStringToMinutes(existingDay.endTime);
+
+    return (
+      (newStart >= existingStart && newStart < existingEnd) ||
+      (newEnd > existingStart && newEnd <= existingEnd) ||
+      (newStart <= existingStart && newEnd >= existingEnd)
+    );
   }
 
   saveAvailability(): void {
@@ -375,98 +625,125 @@ export class DoctorDashboardComponent implements OnInit {
       return;
     }
 
-    const payload: UpdateAvailabilityRequest = {
-      workingDays: this.selectedDays,
-      startTime: this.startTime,
-      endTime: this.endTime,
-      slotDuration: this.slotDuration!,
-      acceptBookings: this.isActive,
-    };
+    // Check for overlaps first
+    for (const dayName of this.selectedDays) {
+      const dayOfWeek = this.getDayOfWeekNumber(dayName);
+      if (dayOfWeek !== null) {
+        if (this.hasOverlappingAvailability(dayOfWeek, this.startTime, this.endTime)) {
+          this.snackBar.open(
+            `Availability for ${dayName} overlaps with existing schedule. Please adjust the time.`,
+            'Close',
+            { duration: 5000 }
+          );
+          return;
+        }
+      }
+    }
 
-    if (this.hasOverlappingAvailability(payload)) {
-      this.snackBar.open(
-        'This availability overlaps with an existing schedule. Please adjust the time or days.',
-        'Close',
-        { duration: 5000 }
-      );
+    // Validate doctor ID
+    if (!this.myProfile?.id) {
+      this.snackBar.open('Invalid doctor profile. Please refresh the page.', 'Close', {
+        duration: 3000,
+      });
       return;
     }
-    console.log('Saving availability with payload:', payload);
+
+    // Build array of AvailabilityDay objects
+    const daysToSave: AvailabilityDay[] = [];
+
+    this.selectedDays.forEach((dayName) => {
+      const dayOfWeek = this.getDayOfWeekNumber(dayName);
+      if (dayOfWeek !== null) {
+        // Find existing day to update or create new
+        const existingDay = this.availabilityDays.find((d) => d.dayOfWeek === dayOfWeek);
+
+        // Only include ID if we're updating an existing record
+        // Note: doctorId might not be needed in request body since endpoint is /me/availability/days
+        const dayToSave: AvailabilityDay = {
+          doctorId: this.myProfile!.id!, // Keep for type compatibility, backend may ignore it
+          dayOfWeek: dayOfWeek,
+          startTime: this.startTime,
+          endTime: this.endTime,
+          slotDuration: this.slotDuration!,
+          isActive: this.isActive,
+        };
+
+        // Include ID only if updating existing record
+        if (existingDay?.id) {
+          dayToSave.id = existingDay.id;
+        }
+
+        daysToSave.push(dayToSave);
+      }
+    });
+
+    if (daysToSave.length === 0) {
+      this.snackBar.open('Select at least one working day', 'Close', { duration: 3000 });
+      return;
+    }
+
+    console.log('Saving availability days:', JSON.stringify(daysToSave, null, 2));
     console.log('Selected days:', this.selectedDays);
     console.log('Time range:', this.startTime, '-', this.endTime);
     console.log('Slot duration:', this.slotDuration);
+    console.log('Doctor ID:', this.myProfile.id);
 
     this.availabilitySaving = true;
-    if (this.editingAvailabilityId) {
-      this.availabilityService.updateAvailability(this.editingAvailabilityId, payload).subscribe({
-        next: (updated) => {
-          const index = this.availabilityList.findIndex((a) => a.id === updated.id);
-          if (index !== -1) {
-            this.availabilityList[index] = updated;
-            this.availabilityList = [...this.availabilityList];
-          }
-          this.resetAvailabilityForm();
-          this.availabilitySaving = false;
-          this.snackBar.open('Availability updated successfully', 'Close', { duration: 2500 });
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('Error updating availability:', err);
-          console.error('Error details:', {
-            status: err?.status,
-            statusText: err?.statusText,
-            error: err?.error,
-            message: err?.error?.message || err?.message,
-            payload: payload,
-          });
-          const errorMessage = err?.error?.message || err?.message || 'Unknown error';
-          this.availabilitySaving = false;
-          this.snackBar.open(`Failed to update availability: ${errorMessage}`, 'Close', {
-            duration: 5000,
-          });
-          this.cdr.detectChanges();
-        },
-      });
-    } else {
-      this.availabilityService.createAvailability(payload).subscribe({
-        next: (created) => {
-          const existingIndex = this.availabilityList.findIndex((a) => a.id === created.id);
-          if (existingIndex === -1) {
-            this.availabilityList.push(created);
-            this.availabilityList = [...this.availabilityList];
-            this.snackBar.open('Availability added successfully', 'Close', { duration: 2500 });
-          } else {
-            const newEntry: DoctorAvailability = {
-              ...created,
-              id: `temp-${Date.now()}`, // Generate temporary unique ID
-            };
-            this.availabilityList.push(newEntry);
-            this.availabilityList = [...this.availabilityList];
-            this.snackBar.open('Availability added successfully', 'Close', { duration: 2500 });
-          }
+    this.availabilityService.saveAvailabilityDays(daysToSave).subscribe({
+      next: (savedDays) => {
+        console.log('Successfully saved availability days:', savedDays);
 
-          this.resetAvailabilityForm();
+        // Ensure savedDays is an array
+        if (!Array.isArray(savedDays)) {
+          console.error('Expected array but got:', savedDays);
           this.availabilitySaving = false;
+          this.snackBar.open('Error: Invalid response from server', 'Close', { duration: 3000 });
           this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('Error saving availability:', err);
-          console.error('Error details:', {
-            status: err?.status,
-            statusText: err?.statusText,
-            error: err?.error,
-            message: err?.error?.message || err?.message,
-            payload: payload,
-          });
-          const errorMessage = err?.error?.message || err?.message || 'Unknown error';
-          this.availabilitySaving = false;
-          this.snackBar.open(`Failed to save availability: ${errorMessage}`, 'Close', {
-            duration: 5000,
-          });
-          this.cdr.detectChanges();
-        },
-      });
-    }
+          return;
+        }
+
+        // Update local list
+        savedDays.forEach((savedDay) => {
+          const index = this.availabilityDays.findIndex((d) => d.dayOfWeek === savedDay.dayOfWeek);
+          if (index !== -1) {
+            this.availabilityDays[index] = savedDay;
+          } else {
+            this.availabilityDays.push(savedDay);
+          }
+        });
+        this.availabilityDays = [...this.availabilityDays];
+        this.resetAvailabilityForm();
+        this.availabilitySaving = false;
+        this.snackBar.open('Availability saved successfully', 'Close', { duration: 2500 });
+        this.cdr.detectChanges();
+      },
+      error: (err: Error) => {
+        console.error('Error saving availability:', err);
+        console.error('Request payload:', JSON.stringify(daysToSave, null, 2));
+
+        let errorMessage = 'Unknown error';
+        if (err instanceof Error) {
+          errorMessage = err.message;
+          // Provide more helpful error messages
+          if (err.message.includes('404') || err.message.includes('not found')) {
+            errorMessage =
+              'Backend endpoint not found. Please ensure the backend API is running and the endpoint /api/doctors/me/availability/days exists.';
+          } else if (err.message.includes('401') || err.message.includes('Unauthorized')) {
+            errorMessage = 'Authentication failed. Please log in again.';
+          } else if (err.message.includes('403') || err.message.includes('Forbidden')) {
+            errorMessage = 'You do not have permission to save availability.';
+          } else if (err.message.includes('400') || err.message.includes('Invalid')) {
+            errorMessage = 'Invalid data format. Please check your input.';
+          }
+        }
+
+        this.availabilitySaving = false;
+        this.snackBar.open(`Failed to save availability: ${errorMessage}`, 'Close', {
+          duration: 7000,
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   resetAvailabilityForm(): void {
@@ -477,13 +754,11 @@ export class DoctorDashboardComponent implements OnInit {
     this.isActive = true;
     this.editingAvailabilityId = null;
     this.isAddingNew = false;
-    this.availabilityRecord = null;
   }
 
-  editAvailability(availability: DoctorAvailability): void {
+  editAvailability(availability: AvailabilityDay): void {
     this.editingAvailabilityId = availability.id || null;
-    this.availabilityRecord = availability;
-    this.selectedDays = [...availability.workingDays];
+    this.selectedDays = [this.getDayName(availability.dayOfWeek)];
     this.startTime = availability.startTime;
     this.endTime = availability.endTime;
     this.slotDuration = availability.slotDuration;
@@ -499,9 +774,6 @@ export class DoctorDashboardComponent implements OnInit {
   }
 
   private loadAppointments(): void {
-    if (!this.isApproved) {
-      return;
-    }
     this.appointmentsLoading = true;
     this.appointmentService.getDoctorAppointments().subscribe({
       next: (appointments) => {
@@ -509,7 +781,7 @@ export class DoctorDashboardComponent implements OnInit {
         this.appointmentsLoading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error loading appointments:', err);
         this.appointmentsLoading = false;
         if (!err.message.includes('403')) {
@@ -530,7 +802,7 @@ export class DoctorDashboardComponent implements OnInit {
         this.loadAppointments();
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error cancelling appointment:', err);
         this.snackBar.open('Failed to cancel appointment', 'Close', { duration: 3000 });
         this.cdr.detectChanges();
@@ -538,7 +810,7 @@ export class DoctorDashboardComponent implements OnInit {
     });
   }
 
-  deleteAvailability(availability: DoctorAvailability): void {
+  deleteAvailability(availability: AvailabilityDay): void {
     if (!availability.id) {
       this.snackBar.open('Cannot delete: Invalid availability ID', 'Close', { duration: 3000 });
       return;
@@ -546,17 +818,17 @@ export class DoctorDashboardComponent implements OnInit {
 
     if (
       !confirm(
-        `Are you sure you want to delete this availability?\n\nDays: ${availability.workingDays.join(
-          ', '
-        )}\nTime: ${availability.startTime} - ${availability.endTime}`
+        `Are you sure you want to delete availability for ${this.getDayName(
+          availability.dayOfWeek
+        )}?`
       )
     ) {
       return;
     }
 
-    this.availabilityService.deleteAvailability(availability.id).subscribe({
+    this.availabilityService.deleteAvailabilityDay(availability.id).subscribe({
       next: () => {
-        this.availabilityList = this.availabilityList.filter((a) => a.id !== availability.id);
+        this.availabilityDays = this.availabilityDays.filter((a) => a.id !== availability.id);
         this.snackBar.open('Availability deleted successfully', 'Close', { duration: 2500 });
         // If we deleted the one we were editing, reset form
         if (this.editingAvailabilityId === availability.id) {
@@ -564,7 +836,7 @@ export class DoctorDashboardComponent implements OnInit {
         }
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error deleting availability:', err);
         this.snackBar.open('Failed to delete availability', 'Close', { duration: 3000 });
         this.cdr.detectChanges();
@@ -600,6 +872,33 @@ export class DoctorDashboardComponent implements OnInit {
       rejected: 'Rejected',
     };
     return (normalized && labels[normalized]) || status?.toString() || 'Unknown';
+  }
+
+  getExceptionStatusClass(status: string): string {
+    switch (status) {
+      case 'Pending':
+        return 'status-pending';
+      case 'Approved':
+        return 'status-approved';
+      case 'Rejected':
+        return 'status-rejected';
+      default:
+        return '';
+    }
+  }
+
+  // Format exception status
+  formatExceptionStatus(status: string): string {
+    switch (status) {
+      case 'Pending':
+        return 'Pending Approval';
+      case 'Approved':
+        return 'Approved';
+      case 'Rejected':
+        return 'Rejected';
+      default:
+        return status;
+    }
   }
 
   async logout() {
