@@ -41,7 +41,22 @@
             <!-- Specialty Column -->
             <ng-container matColumnDef="specialty">
               <th mat-header-cell *matHeaderCellDef>Specialty</th>
-              <td mat-cell *matCellDef="let doctor">{{ doctor.specialty || 'General Practice' }}</td>
+              <td mat-cell *matCellDef="let doctor">
+                {{ doctor.specialty || 'General Practice' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="profileStatus">
+              <th mat-header-cell *matHeaderCellDef>Profile Status</th>
+              <td mat-cell *matCellDef="let doctor">
+                <mat-chip-set>
+                  <mat-chip
+                    [class]="isProfileComplete(doctor) ? 'status-complete' : 'status-incomplete'"
+                  >
+                    {{ getProfileStatusLabel(doctor) }}
+                  </mat-chip>
+                </mat-chip-set>
+              </td>
             </ng-container>
 
             <!-- Status Column -->
@@ -61,15 +76,21 @@
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let doctor">
                 <div class="action-buttons">
-                  <button mat-raised-button color="primary" 
-                          (click)="approveDoctor(doctor)"
-                          [disabled]="doctor.status === 'approved'">
+                  <button
+                    mat-raised-button
+                    color="primary"
+                    (click)="approveDoctor(doctor)"
+                    [disabled]="doctor.status === 'Approved'"
+                  >
                     <mat-icon>check</mat-icon>
                     Approve
                   </button>
-                  <button mat-raised-button color="warn" 
-                          (click)="rejectDoctor(doctor)"
-                          [disabled]="doctor.status === 'rejected'">
+                  <button
+                    mat-raised-button
+                    color="warn"
+                    (click)="rejectDoctor(doctor)"
+                    [disabled]="doctor.status === 'Declined'"
+                  >
                     <mat-icon>close</mat-icon>
                     Reject
                   </button>
@@ -78,10 +99,184 @@
             </ng-container>
 
             <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
           </table>
         </div>
       </mat-card-content>
     </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Slot Configuration</mat-card-title>
+        <mat-card-subtitle>
+          Control which slot durations doctors can choose when setting availability
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div *ngIf="slotConfigLoading" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading slot configuration...</p>
+        </div>
+
+        <div *ngIf="!slotConfigLoading" class="slot-config-form">
+          <p class="hint">
+            Select one or more durations. Doctors will only be able to create slots with these
+            lengths.
+          </p>
+
+          <div class="duration-options">
+            <mat-checkbox
+              *ngFor="let duration of availableDurations"
+              color="primary"
+              [checked]="selectedDurations.includes(duration)"
+              (change)="toggleDuration(duration, $event.checked)"
+            >
+              {{ duration }} minutes
+            </mat-checkbox>
+          </div>
+
+          <div class="selected-chip-list" *ngIf="selectedDurations.length > 0">
+            <span>Currently allowed:</span>
+            <mat-chip-set>
+              <mat-chip *ngFor="let duration of selectedDurations">{{ duration }} min</mat-chip>
+            </mat-chip-set>
+          </div>
+
+          <div class="actions">
+            <button
+              mat-raised-button
+              color="primary"
+              (click)="saveSlotConfig()"
+              [disabled]="slotConfigSaving"
+            >
+              <mat-icon>save</mat-icon>
+              Save Configuration
+            </button>
+            <mat-progress-spinner
+              *ngIf="slotConfigSaving"
+              diameter="30"
+              mode="indeterminate"
+            ></mat-progress-spinner>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- Exception Request Management -->
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Exception Request Management</mat-card-title>
+    <mat-card-subtitle>
+      Review and approve/reject doctor leave, holiday, and special hours requests
+    </mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="leaves-management">
+      <!-- Toggle View -->
+      <div class="section-header">
+        <button mat-button (click)="toggleExceptionsView()">
+          @if (showAllExceptions) {
+            <ng-container>
+              <mat-icon>visibility_off</mat-icon>
+              Show Pending Only
+            </ng-container>
+          } @else {
+            <ng-container>
+              <mat-icon>visibility</mat-icon>
+              Show All Exceptions
+            </ng-container>
+          }
+        </button>
+      </div>
+
+      <!-- Loading -->
+      @if (exceptionsLoading) {
+        <div class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Loading exception requests...</p>
+        </div>
+      }
+
+      <!-- Pending Exceptions List -->
+      @if (!exceptionsLoading && !showAllExceptions && pendingExceptions.length === 0) {
+        <div class="no-data">
+          <mat-icon>check_circle</mat-icon>
+          <p>No pending exception requests</p>
+        </div>
+      }
+
+      @if (!exceptionsLoading && !showAllExceptions && pendingExceptions.length > 0) {
+        <div class="leaves-list">
+          <h3>Pending Approval ({{ pendingExceptions.length }})</h3>
+          @for (exception of pendingExceptions; track exception.id) {
+            <div class="leave-item pending">
+              <div class="leave-info">
+                <mat-icon>{{ exception.exceptionType === 'Leave' ? 'event_busy' : exception.exceptionType === 'Holiday' ? 'celebration' : 'schedule' }}</mat-icon>
+                <div>
+                  <div class="leave-header">
+                    <strong>{{ exception.doctorName || 'Doctor' }}</strong>
+                    <mat-chip class="status-pending">Pending</mat-chip>
+                  </div>
+                  <p><strong>{{ exception.exceptionType }}</strong></p>
+                  <p>{{ formatDateForDisplay(exception.exceptionDate) }}</p>
+                  @if (exception.isAvailable && exception.customStartTime && exception.customEndTime) {
+                    <p class="custom-hours">Custom hours: {{ exception.customStartTime }} - {{ exception.customEndTime }}</p>
+                  }
+                  @if (exception.reason) {
+                    <p class="reason">{{ exception.reason }}</p>
+                  }
+                </div>
+              </div>
+              <div class="leave-actions">
+                <button mat-raised-button color="primary" (click)="approveException(exception)">
+                  <mat-icon>check</mat-icon>
+                  Approve
+                </button>
+                <button mat-raised-button color="warn" (click)="rejectException(exception)">
+                  <mat-icon>close</mat-icon>
+                  Reject
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- All Exceptions List -->
+      @if (!exceptionsLoading && showAllExceptions) {
+        <div class="leaves-list">
+          <h3>All Exceptions</h3>
+          @if (allExceptions.length === 0) {
+            <p class="no-data">No exceptions found</p>
+          } @else {
+            @for (exception of allExceptions; track exception.id) {
+              <div class="leave-item" [ngClass]="'status-' + exception.status.toLowerCase()">
+                <div class="leave-info">
+                  <mat-icon>{{ exception.exceptionType === 'Leave' ? 'event_busy' : exception.exceptionType === 'Holiday' ? 'celebration' : exception.exceptionType === 'SpecialHours' ? 'schedule' : 'block' }}</mat-icon>
+                  <div>
+                    <div class="leave-header">
+                      <strong>{{ exception.doctorName || 'Doctor' }}</strong>
+                      <mat-chip [ngClass]="'status-' + exception.status.toLowerCase()">
+                        {{ exception.status }}
+                      </mat-chip>
+                    </div>
+                    <p><strong>{{ exception.exceptionType }}</strong></p>
+                    <p>{{ formatDateForDisplay(exception.exceptionDate) }}</p>
+                    @if (exception.isAvailable && exception.customStartTime && exception.customEndTime) {
+                      <p class="custom-hours">Custom hours: {{ exception.customStartTime }} - {{ exception.customEndTime }}</p>
+                    }
+                    @if (exception.reason) {
+                      <p class="reason">{{ exception.reason }}</p>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>
   </div>
 </div>

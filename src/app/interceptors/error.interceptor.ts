@@ -15,10 +15,24 @@ export function errorInterceptor(
   return next(req).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
-        console.error('API Error:', error.status, error.message);
+        // Skip logging 404 errors for optional endpoints (appointments check by doctor/date)
+        const isOptionalAppointmentsEndpoint =
+          req.url.includes('/doctors/') &&
+          req.url.includes('/appointments') &&
+          req.url.includes('date=') &&
+          error.status === 404;
 
-        if (error.status === 401 || error.status === 403) {
-          router.navigate(['/']);
+        if (!isOptionalAppointmentsEndpoint) {
+          console.error('API Error:', error.status, error.message);
+        }
+
+        const isProfileEndpoint = req.url.includes('/api/profile/me');
+        if ((error.status === 401 || error.status === 403) && !isProfileEndpoint) {
+          const currentUrl = router.url;
+          if (currentUrl !== '/' && !currentUrl.includes('login')) {
+            router.navigate(['/']);
+            router.navigate(['/']);
+          }
         }
       }
       return throwError(() => error);

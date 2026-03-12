@@ -1,11 +1,14 @@
+export type DoctorStatus = 'Pending' | 'Approved' | 'Declined';
+
 export interface Doctor {
-  id?: string;
+  id?: number;
   keycloakId?: string;
   username?: string;
   email?: string;
   specialty?: string;
-  location?: string;
   imageUrl?: string;
-  status?: string;
-  createdAt?: string;
+  bio?: string;
+  phoneNumber?: string;
+  status?: DoctorStatus;
+  profileComplete?: boolean;
 }

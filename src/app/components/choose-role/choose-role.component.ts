@@ -6,6 +6,8 @@ import { ProfileService } from '../../services/profile-service';
 import { Subject, takeUntil } from 'rxjs';
 import { Role } from '../../models/roles.enum';
 import { RoutePaths } from '../../constants/routes';
+import { firstValueFrom } from 'rxjs';
+import { DoctorService } from '../../services/doctor-service';
 
 @Component({
   selector: 'app-choose-role',
@@ -20,6 +22,7 @@ export class ChooseRoleComponent implements OnInit, OnDestroy {
   private readonly keycloak = inject(Keycloak);
   private readonly router = inject(Router);
   private readonly profileService = inject(ProfileService);
+  private readonly doctorService = inject(DoctorService);
 
   user: User | undefined;
   private readonly destroy$ = new Subject<void>();
@@ -30,9 +33,8 @@ export class ChooseRoleComponent implements OnInit, OnDestroy {
       const profile = await this.keycloak.loadUserProfile();
 
       this.user = {
-        name: `${profile?.firstName} ${profile.lastName}`,
         email: profile?.email,
-        username: profile?.username,
+        username: profile?.username || '',
       };
     }
   }
@@ -60,9 +62,8 @@ export class ChooseRoleComponent implements OnInit, OnDestroy {
     }
 
     this.user = {
-      name: `${profile?.firstName} ${profile.lastName}`,
       email: profile?.email,
-      username: profile?.username,
+      username: profile?.username || '',
       keycloakId: keycloakId,
     };
 
@@ -78,22 +79,40 @@ export class ChooseRoleComponent implements OnInit, OnDestroy {
       .subscribe({
         next: async () => {
           console.log('Profile synced successfully!');
+          // Check profile completion and redirect accordingly
+          if (role === Role.Doctor) {
+            try {
+              const doctorProfile = await firstValueFrom(this.doctorService.getMyProfile());
+              const isComplete = this.profileService.isDoctorProfileComplete(doctorProfile);
 
-          const dashboardPath =
-            role === Role.Doctor
-              ? `/${RoutePaths.DoctorDashboard}`
-              : `/${RoutePaths.UserDashboard}`;
-
-          await this.router.navigate([dashboardPath], { replaceUrl: true });
+              if (isComplete) {
+                // Profile is complete, go to dashboard
+                await this.router.navigate([`/${RoutePaths.DoctorDashboard}`], {
+                  replaceUrl: true,
+                });
+              } else {
+                // Profile exists but is incomplete, go to completion
+                await this.router.navigate([`/${RoutePaths.DoctorProfileCompletion}`], {
+                  replaceUrl: true,
+                });
+              }
+            } catch (error) {
+              console.error('Doctor profile lookup failed', error);
+              // If profile doesn't exist or error, go to completion
+              // This is the expected case for new doctor registrations
+              await this.router.navigate([`/${RoutePaths.DoctorProfileCompletion}`], {
+                replaceUrl: true,
+              });
+            }
+          } else {
+            await this.router.navigate([RoutePaths.Root], { replaceUrl: true });
+          }
         },
         error: (err) => {
           console.error('Error syncing profile:', err);
 
           const dashboardPath =
-            role === Role.Doctor
-              ? `/${RoutePaths.DoctorDashboard}`
-              : `/${RoutePaths.UserDashboard}`;
-
+            role === Role.Doctor ? `/${RoutePaths.DoctorProfileCompletion}` : RoutePaths.Root;
           this.router.navigate([dashboardPath], { replaceUrl: true });
         },
       });

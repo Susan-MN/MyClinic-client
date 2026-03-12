@@ -21,6 +21,14 @@ export class DoctorService {
   }
 
   /**
+   * Fetches single doctor by Id
+   */
+  getDoctorById(id: number): Observable<Doctor> {
+    return this.http
+      .get<Doctor>(`${this.baseUrl}/api/doctors/${id}`)
+      .pipe(catchError(this.handleError));
+  }
+  /**
    * Fetches approved doctors only (for patient)
    */
   getApprovedDoctors(): Observable<Doctor[]> {
@@ -40,10 +48,18 @@ export class DoctorService {
   }
 
   /**
+   * Update current doctor's profile (works even when pending)
+   */
+  updateMyProfile(profile: Partial<Doctor>): Observable<Doctor> {
+    return this.http
+      .put<Doctor>(`${this.baseUrl}/api/doctors/me`, profile)
+      .pipe(catchError(this.handleError));
+  }
+  /**
    * Approves a doctor (admin only)
   
    */
-  approveDoctor(id: string): Observable<Doctor> {
+  approveDoctor(id: number): Observable<Doctor> {
     return this.http
       .put<Doctor>(`${this.baseUrl}/api/admin/doctors/${id}/approve`, {})
       .pipe(catchError(this.handleError));
@@ -53,7 +69,7 @@ export class DoctorService {
    * Rejects a doctor (admin only)
    
    */
-  rejectDoctor(id: string): Observable<Doctor> {
+  rejectDoctor(id: number): Observable<Doctor> {
     return this.http
       .put<Doctor>(`${this.baseUrl}/api/admin/doctors/${id}/reject`, {})
       .pipe(catchError(this.handleError));
@@ -67,10 +83,8 @@ export class DoctorService {
     let errorMessage = 'An error occurred';
 
     if (error.error instanceof ErrorEvent) {
-      // Client-side error
       errorMessage = `Client Error: ${error.error.message}`;
     } else {
-      // Server-side error
       errorMessage = `Server Error: ${error.status} - ${error.message}`;
     }
 

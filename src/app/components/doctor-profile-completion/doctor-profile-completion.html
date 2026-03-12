@@ -1,0 +1,62 @@
+<div class="completion-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Complete Your Doctor Profile</mat-card-title>
+      <mat-card-subtitle>Specialty is required before you can accept bookings.</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div *ngIf="loading" class="loading">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p>Loading profile...</p>
+      </div>
+
+      <form *ngIf="!loading" (ngSubmit)="submit()" class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Specialty *</mat-label>
+          <input
+            matInput
+            name="specialty"
+            [(ngModel)]="profile.specialty"
+            placeholder="e.g. Cardiology"
+            required
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Phone Number</mat-label>
+          <input matInput name="phone" [(ngModel)]="profile.phoneNumber" type="tel" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Profile Image URL</mat-label>
+          <input matInput name="imageUrl" [(ngModel)]="profile.imageUrl" type="url" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-row">
+          <mat-label>Bio</mat-label>
+          <textarea
+            matInput
+            name="bio"
+            [(ngModel)]="profile.bio"
+            rows="4"
+            placeholder="Describe your experience..."
+          ></textarea>
+        </mat-form-field>
+
+        <div class="actions full-row">
+          <button
+            mat-raised-button
+            color="primary"
+            type="submit"
+            [disabled]="submitting || !profile.specialty?.trim()"
+          >
+            <mat-spinner *ngIf="submitting" diameter="20"></mat-spinner>
+            <span *ngIf="!submitting">Save & Continue</span>
+            <span *ngIf="submitting">Saving...</span>
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

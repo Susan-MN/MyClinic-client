@@ -7,6 +7,7 @@ import { RoutePaths } from './constants/routes';
 import { roleGuard } from './guards/role.guard';
 import { authGuard } from './guards/auth.guard';
 import { redirectGuard } from './guards/redirect.guard';
+import { profileCompleteGuard } from './guards/profile-complete-guard-guard';
 import { Role } from './models/roles.enum';
 
 export const routes: Routes = [
@@ -21,6 +22,22 @@ export const routes: Routes = [
     canActivate: [authGuard], // Must be authenticated to choose role
   },
   {
+    path: RoutePaths.DoctorProfileCompletion,
+    loadComponent: () =>
+      import('./components/doctor-profile-completion/doctor-profile-completion').then(
+        (m) => m.DoctorProfileCompletion
+      ),
+    canActivate: [authGuard],
+  },
+  {
+    path: RoutePaths.PatientProfileCompletion,
+    loadComponent: () =>
+      import('./components/patient-profile-completion/patient-profile-completion').then(
+        (m) => m.PatientProfileCompletion
+      ),
+    canActivate: [authGuard],
+  },
+  {
     path: RoutePaths.UserDashboard,
     component: UserDashboardComponent,
     canActivate: [authGuard], // Only check authentication, backend handles role authorization
@@ -28,7 +45,7 @@ export const routes: Routes = [
   {
     path: RoutePaths.DoctorDashboard,
     component: DoctorDashboardComponent,
-    canActivate: [authGuard], // Only check authentication, backend handles role authorization
+    canActivate: [authGuard, profileCompleteGuard], // Check authentication and profile completion
   },
   {
     path: RoutePaths.AdminDashboard,
@@ -38,5 +55,10 @@ export const routes: Routes = [
       ),
     canActivate: [roleGuard],
     data: { roles: [Role.Admin] },
+  },
+  {
+    path: '**',
+    redirectTo: RoutePaths.Root,
+    pathMatch: 'full',
   },
 ];
