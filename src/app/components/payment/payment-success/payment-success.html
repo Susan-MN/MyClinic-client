@@ -1,0 +1,36 @@
+<div class="payment-success">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Payment</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (loading) {
+        <div class="state-loading">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>Confirming…</p>
+        </div>
+      } @else {
+        @if (pollError && !status) {
+          <p class="muted">{{ pollError }}</p>
+        } @else if (status) {
+          <p>
+            Status: <strong>{{ status.paymentStatus }}</strong>
+          </p>
+          @if (status.amount > 0) {
+            <p class="amount">
+              {{ status.amount | number: '1.2-2' }} {{ status.currency | uppercase }}
+            </p>
+          }
+          @if (status.paidAt) {
+            <p class="muted">Paid at: {{ status.paidAt | date: 'medium' }}</p>
+          }
+        } @else {
+          <p class="muted">{{ pollError }}</p>
+        }
+      }
+    </mat-card-content>
+    <mat-card-actions align="end">
+      <a mat-raised-button color="primary" [routerLink]="dashboardLink">Back to dashboard</a>
+    </mat-card-actions>
+  </mat-card>
+</div>

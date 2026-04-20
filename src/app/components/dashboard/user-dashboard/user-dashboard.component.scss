@@ -44,3 +44,35 @@
   }
 }
 
+.appointments-card {
+  margin-top: 24px;
+}
+
+.appointments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    vertical-align: middle;
+  }
+
+  th {
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.75);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.muted {
+  color: rgba(0, 0, 0, 0.6);
+  margin: 0 0 8px;
+}
+

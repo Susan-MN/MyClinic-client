@@ -15,9 +15,11 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AppointmentService } from '../../services/appointment.service';
 import { AvailabilityService } from '../../services/availability.service';
 import { AppointmentSlot } from '../../models/appointment-slot';
-import { DoctorAvailability } from '../../models/doctor-availability';
+import { AvailabilitySchedule } from '../../models/availability-day';
 import { Doctor } from '../../models/doctor.model';
 import Keycloak from 'keycloak-js';
+import { ExceptionService } from '../../services/exception.service';
+import { AvailabilityException } from '../../models/availability-exception';
 
 @Component({
   selector: 'app-booking-dialog',
@@ -46,6 +48,7 @@ export class BookingDialogComponent implements OnInit {
   private data = inject<{ doctor: Doctor }>(MAT_DIALOG_DATA);
   private cdr = inject(ChangeDetectorRef);
   private keycloak = inject(Keycloak);
+  private readonly exceptionService = inject(ExceptionService);
 
   doctor: Doctor;
   selectedDate: Date = new Date();
@@ -53,9 +56,10 @@ export class BookingDialogComponent implements OnInit {
   maxDate: Date = new Date();
   slots: AppointmentSlot[] = [];
   isLoading = false;
-  availability: DoctorAvailability | null = null;
+  availabilitySchedule: AvailabilitySchedule | null = null;
   selectedSlot: AppointmentSlot | null = null;
   isBooking = false;
+  doctorExceptions: AvailabilityException[] = [];
   readonly fallbackImage =
     'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="100%" height="100%" fill="%23e0e7ff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="16" fill="%234c1d95">Dr</text></svg>';
 
@@ -65,11 +69,11 @@ export class BookingDialogComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Load doctor's availability first
     this.loadAvailability();
+    this.loadDoctorExceptions();
   }
 
-  // Load doctor's availability
+  // Load doctor's availability schedule
   private loadAvailability(): void {
     if (!this.doctor.id) {
       this.showMessage('Invalid doctor information');
@@ -77,15 +81,30 @@ export class BookingDialogComponent implements OnInit {
     }
 
     this.availabilityService.getAvailabilityForDoctor(this.doctor.id).subscribe({
-      next: (availability) => {
-        this.availability = availability;
-
+      next: (schedule) => {
+        this.availabilitySchedule = schedule;
         this.loadSlots();
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error loading availability:', err);
         this.showMessage('Failed to load doctor availability');
+        this.loadSlots();
+      },
+    });
+  }
 
+  // Load doctor's exceptions
+  private loadDoctorExceptions(): void {
+    if (!this.doctor.id) return;
+
+    this.exceptionService.getDoctorExceptions(this.doctor.id).subscribe({
+      next: (exceptions) => {
+        this.doctorExceptions = exceptions;
+        this.loadSlots(); // Reload slots to mark exception dates
+      },
+      error: (err: Error) => {
+        console.error('Error loading doctor exceptions:', err);
+        // Continue with slot loading even if exceptions fail (404 is OK)
         this.loadSlots();
       },
     });
@@ -171,10 +190,10 @@ export class BookingDialogComponent implements OnInit {
             this.dialogRef.close({ success: true, appointment: appointment });
           }, 4000); // 4 seconds to see the color change
         },
-        error: (err) => {
+        error: (err: Error) => {
           console.error('Booking failed:', err);
           let errorMessage = 'Booking failed. Please try again.';
-          if (err?.error?.message) {
+          if (err instanceof HttpErrorResponse && err?.error?.message) {
             errorMessage = err.error.message;
           } else if (err?.message) {
             errorMessage = err.message;
@@ -226,10 +245,10 @@ export class BookingDialogComponent implements OnInit {
           this.dialogRef.close({ success: true, appointment: appointment });
         }, 4000); // 4 seconds to see the color change
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Booking failed:', err);
         let errorMessage = 'Booking failed. Please try again.';
-        if (err?.error?.message) {
+        if (err instanceof HttpErrorResponse && err?.error?.message) {
           errorMessage = err.error.message;
         } else if (err?.message) {
           errorMessage = err.message;
@@ -296,7 +315,7 @@ export class BookingDialogComponent implements OnInit {
           this.generateSlotsFromAvailability(dateString);
         }
       },
-      error: (err) => {
+      error: (err: Error) => {
         console.error('Error loading slots from API:', err);
 
         this.generateSlotsFromAvailability(dateString);
@@ -338,7 +357,7 @@ export class BookingDialogComponent implements OnInit {
           this.cdr.detectChanges();
         });
       },
-      error: (err) => {
+      error: (err: Error) => {
         // If endpoint doesn't exist (404), silently use slots as-is (backend should have marked them)
         // Only log non-404 errors
         if (err instanceof HttpErrorResponse && err.status === 404) {
@@ -357,7 +376,7 @@ export class BookingDialogComponent implements OnInit {
 
   // Generate slots dynamically from doctor's availability
   private generateSlotsFromAvailability(dateString: string): void {
-    if (!this.availability) {
+    if (!this.availabilitySchedule) {
       this.slots = [];
       setTimeout(() => {
         this.isLoading = false;
@@ -366,8 +385,8 @@ export class BookingDialogComponent implements OnInit {
       return;
     }
 
-    // Check if availability is active
-    if (!this.availability.isActive) {
+    // Check if date is on exception (leave/unavailable)
+    if (this.exceptionService.isDateOnException(this.doctorExceptions, dateString)) {
       this.slots = [];
       setTimeout(() => {
         this.isLoading = false;
@@ -376,12 +395,15 @@ export class BookingDialogComponent implements OnInit {
       return;
     }
 
-    // Get day of week for selected date
+    // Get day of week (0 = Sunday, 1 = Monday, ..., 6 = Saturday)
     const dayOfWeek = this.getDayOfWeek(this.selectedDate);
-    const dayName = this.getDayName(dayOfWeek);
 
-    // Check if selected date is a working day
-    if (!this.availability.workingDays.includes(dayName)) {
+    // Find availability for this day
+    const dayAvailability = this.availabilitySchedule.days.find(
+      (d) => d.dayOfWeek === dayOfWeek && d.isActive
+    );
+
+    if (!dayAvailability) {
       this.slots = [];
       setTimeout(() => {
         this.isLoading = false;
@@ -390,45 +412,32 @@ export class BookingDialogComponent implements OnInit {
       return;
     }
 
-    // Generate slots based on start time, end time, and slot duration
-    const slots: AppointmentSlot[] = [];
-    const startMinutes = this.timeStringToMinutes(this.availability.startTime);
-    const endMinutes = this.timeStringToMinutes(this.availability.endTime);
-    const slotDuration = this.availability.slotDuration;
+    // Check for exception with custom hours
+    const exception = this.doctorExceptions.find(
+      (e) => e.exceptionDate === dateString && e.status === 'Approved' && e.isAvailable
+    );
 
-    // Generate slots from start to end
+    const startTime = exception?.customStartTime || dayAvailability.startTime;
+    const endTime = exception?.customEndTime || dayAvailability.endTime;
+    const slotDuration = dayAvailability.slotDuration;
+
+    // Generate slots
+    const slots: AppointmentSlot[] = [];
+    const startMinutes = this.timeStringToMinutes(startTime);
+    const endMinutes = this.timeStringToMinutes(endTime);
+
     for (
       let current = startMinutes;
       current + slotDuration <= endMinutes;
       current += slotDuration
     ) {
-      const startTime = this.minutesToTimeString(current);
-      const endTime = this.minutesToTimeString(current + slotDuration);
-
       slots.push({
         doctorId: String(this.doctor.id!),
         date: dateString,
-        startTime: startTime,
-        endTime: endTime,
+        startTime: this.minutesToTimeString(current),
+        endTime: this.minutesToTimeString(current + slotDuration),
         isBooked: false,
         isBlocked: false,
-      });
-    }
-
-    // If availability has pre-generated slots, merge them (mark booked/blocked)
-    if (this.availability.timeSlots && this.availability.timeSlots.length > 0) {
-      const dateSlots = this.availability.timeSlots.filter((slot) => slot.date === dateString);
-
-      // Update generated slots with booked/blocked status
-      slots.forEach((generatedSlot) => {
-        const matchingSlot = dateSlots.find(
-          (s) => s.startTime === generatedSlot.startTime && s.endTime === generatedSlot.endTime
-        );
-        if (matchingSlot) {
-          generatedSlot.id = matchingSlot.id;
-          generatedSlot.isBooked = matchingSlot.isBooked || false;
-          generatedSlot.isBlocked = matchingSlot.isBlocked || false;
-        }
       });
     }
 
@@ -473,7 +482,7 @@ export class BookingDialogComponent implements OnInit {
           this.cdr.detectChanges();
         });
       },
-      error: (err) => {
+      error: (err: Error) => {
         // If endpoint doesn't exist (404), silently use slots as-is
         // Only log non-404 errors
         if (err instanceof HttpErrorResponse && err.status === 404) {

@@ -120,7 +120,7 @@
     </mat-card>
 
     <!-- Availability Setup (Only for approved doctors) -->
-    <mat-card *ngIf="!loading && isApproved">
+    <mat-card *ngIf="!loading && myProfile ">
       <mat-card-header>
         <mat-card-title>Set Your Availability</mat-card-title>
       </mat-card-header>
@@ -188,6 +188,67 @@
       </mat-card-content>
     </mat-card>
 
+    <!-- Availability List Table - Shows saved availability below the form -->
+    <mat-card *ngIf="!loading && myProfile  && availabilityDays.length > 0">
+      <mat-card-header>
+        <mat-card-title>Your Availability Schedule</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <table mat-table [dataSource]="availabilityDays" class="availability-table">
+          <ng-container matColumnDef="day">
+            <th mat-header-cell *matHeaderCellDef>Day</th>
+            <td mat-cell *matCellDef="let day">{{ getDayName(day.dayOfWeek) | titlecase }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="time">
+            <th mat-header-cell *matHeaderCellDef>Time Range</th>
+            <td mat-cell *matCellDef="let day">
+              {{ day.startTime }} - {{ day.endTime }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="duration">
+            <th mat-header-cell *matHeaderCellDef>Slot Duration</th>
+            <td mat-cell *matCellDef="let day">{{ day.slotDuration }} minutes</td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let day">
+              <mat-chip [class]="day.isActive ? 'status-active' : 'status-inactive'">
+                {{ day.isActive ? 'Active' : 'Inactive' }}
+              </mat-chip>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let day">
+              <button
+                mat-icon-button
+                color="primary"
+                (click)="editAvailability(day)"
+                [title]="'Edit'"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                color="warn"
+                (click)="deleteAvailability(day)"
+                [title]="'Delete'"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="['day', 'time', 'duration', 'status', 'actions']"></tr>
+          <tr mat-row *matRowDef="let row; columns: ['day', 'time', 'duration', 'status', 'actions']"></tr>
+        </table>
+      </mat-card-content>
+    </mat-card>
+
     <!-- Pending Message for Availability -->
     <mat-card *ngIf="!loading && isPending" class="info-card">
       <mat-card-content>
@@ -199,105 +260,10 @@
       </mat-card-content>
     </mat-card>
 
-    
-<!-- Availability List Table -->
-<mat-card *ngIf="!loading && isApproved && availabilityList.length > 0">
-  <mat-card-header>
-    <mat-card-title>Your Availability Schedule</mat-card-title>
-  </mat-card-header>
-  <mat-card-content>
-    <table mat-table [dataSource]="availabilityList" class="availability-table">
-     
-      <ng-container matColumnDef="days">
-        <th mat-header-cell *matHeaderCellDef>Working Days</th>
-        <td mat-cell *matCellDef="let availability">{{ formatDays(availability.workingDays) }}</td>
-      </ng-container>
-
-  
-      <ng-container matColumnDef="time">
-        <th mat-header-cell *matHeaderCellDef>Time Range</th>
-        <td mat-cell *matCellDef="let availability">
-          {{ availability.startTime }} - {{ availability.endTime }}
-        </td>
-      </ng-container>
-
-     
-      <ng-container matColumnDef="duration">
-        <th mat-header-cell *matHeaderCellDef>Slot Duration</th>
-        <td mat-cell *matCellDef="let availability">{{ availability.slotDuration }} minutes</td>
-      </ng-container>
-
-     
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let availability">
-          <mat-chip [class]="availability.isActive ? 'status-active' : 'status-inactive'">
-            {{ availability.isActive ? 'Active' : 'Inactive' }}
-          </mat-chip>
-        </td>
-      </ng-container>
-
-     
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Actions</th>
-        <td mat-cell *matCellDef="let availability">
-          <button
-            mat-icon-button
-            color="primary"
-            (click)="editAvailability(availability)"
-            [title]="'Edit'"
-          >
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button
-            mat-icon-button
-            color="warn"
-            (click)="deleteAvailability(availability)"
-            [title]="'Delete'"
-          >
-            <mat-icon>delete</mat-icon>
-          </button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="['days', 'time', 'duration', 'status', 'actions']"></tr>
-      <tr mat-row *matRowDef="let row; columns: ['days', 'time', 'duration', 'status', 'actions']"></tr>
-    </table>
-  </mat-card-content>
-</mat-card>
-
-<!-- Update the availability form card header to show Add/Edit mode -->
-<mat-card *ngIf="!loading && isApproved">
-  <mat-card-header>
-    <mat-card-title>
-      {{ editingAvailabilityId ? 'Edit Availability' : isAddingNew ? 'Add New Availability' : 'Set Your Availability' }}
-    </mat-card-title>
-    <span class="spacer"></span>
-    <button
-      *ngIf="!isAddingNew && !editingAvailabilityId"
-      mat-raised-button
-      color="primary"
-      (click)="startAddingNew()"
-    >
-      <mat-icon>add</mat-icon>
-      Add New
-    </button>
-    <button
-      *ngIf="isAddingNew || editingAvailabilityId"
-      mat-button
-      (click)="cancelEditing()"
-    >
-      Cancel
-    </button>
-  </mat-card-header>
- 
-
-</mat-card>
-
 
 
     <!-- Appointments (Only for approved doctors) -->
-    <mat-card *ngIf="!loading && isApproved">
+    <mat-card *ngIf="!loading && myProfile">
       <mat-card-header>
         <mat-card-title>My Appointments</mat-card-title>
       </mat-card-header>
@@ -350,6 +316,128 @@
         </div>
       </mat-card-content>
     </mat-card>
+
+    <!-- Exception Management Section (Leaves, Holidays, Special Hours) -->
+<mat-card *ngIf="myProfile">
+  <mat-card-header>
+    <mat-card-title>Exception Management</mat-card-title>
+    <mat-card-subtitle>Mark dates for leaves, holidays, or special hours</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="leaves-section">
+      <!-- Add Exception Button -->
+      <div class="section-header">
+        <button mat-raised-button color="primary" (click)="openExceptionForm()">
+          <mat-icon>add</mat-icon>
+          Add Exception
+        </button>
+      </div>
+
+      <!-- Exception Form (when adding/editing) -->
+      @if (showExceptionForm) {
+        <div class="leave-form">
+          <mat-form-field>
+            <mat-label>Start Date</mat-label>
+            <input matInput [matDatepicker]="startPicker" [(ngModel)]="exceptionForm.startDate">
+            <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+            <mat-datepicker #startPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>End Date (Optional - leave empty for single date)</mat-label>
+            <input matInput [matDatepicker]="endPicker" [(ngModel)]="exceptionForm.endDate">
+            <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+            <mat-datepicker #endPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Exception Type</mat-label>
+            <mat-select [(ngModel)]="exceptionForm.exceptionType">
+              <mat-option value="Leave">Leave</mat-option>
+              <mat-option value="Holiday">Holiday</mat-option>
+              <mat-option value="SpecialHours">Special Hours</mat-option>
+              <mat-option value="Blocked">Blocked</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-checkbox [(ngModel)]="exceptionForm.isAvailable">
+            Available (for special hours - override regular schedule)
+          </mat-checkbox>
+
+          @if (exceptionForm.isAvailable) {
+            <div class="form-row">
+              <mat-form-field>
+                <mat-label>Custom Start Time (Optional)</mat-label>
+                <input matInput type="time" [(ngModel)]="exceptionForm.customStartTime">
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Custom End Time (Optional)</mat-label>
+                <input matInput type="time" [(ngModel)]="exceptionForm.customEndTime">
+              </mat-form-field>
+            </div>
+          }
+
+          <mat-form-field>
+            <mat-label>Reason (Optional)</mat-label>
+            <input matInput [(ngModel)]="exceptionForm.reason" placeholder="e.g., Family vacation">
+          </mat-form-field>
+
+          <div class="form-actions">
+            <button mat-button (click)="cancelExceptionForm()">Cancel</button>
+            <button mat-raised-button color="primary" (click)="saveException()">Save</button>
+          </div>
+        </div>
+      }
+
+      <!-- Exceptions List -->
+      @if (exceptionsLoading) {
+        <div class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+        </div>
+      }
+
+      @if (!exceptionsLoading && exceptions.length === 0) {
+        <p class="no-leaves">No exceptions scheduled</p>
+      }
+
+      @if (!exceptionsLoading && exceptions.length > 0) {
+        <div class="leaves-list">
+          @for (exception of exceptions; track exception.id) {
+            <div class="leave-item">
+              <div class="leave-info">
+                <mat-icon>{{ exception.exceptionType === 'Leave' ? 'event_busy' : exception.exceptionType === 'Holiday' ? 'celebration' : exception.exceptionType === 'SpecialHours' ? 'schedule' : 'block' }}</mat-icon>
+                <div>
+                  <div class="leave-header">
+                    <strong>{{ exception.exceptionType }}</strong>
+                    <mat-chip [ngClass]="getExceptionStatusClass(exception.status)">
+                      {{ formatExceptionStatus(exception.status) }}
+                    </mat-chip>
+                  </div>
+                  <p>{{ formatDateForDisplay(exception.exceptionDate) }}</p>
+                  @if (exception.isAvailable && exception.customStartTime && exception.customEndTime) {
+                    <p class="custom-hours">Custom hours: {{ exception.customStartTime }} - {{ exception.customEndTime }}</p>
+                  }
+                  @if (exception.reason) {
+                    <p class="reason">{{ exception.reason }}</p>
+                  }
+                </div>
+              </div>
+              <div class="leave-actions">
+                <button mat-icon-button (click)="openExceptionForm(exception)" title="Edit">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" (click)="deleteException(exception)" title="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>
+
 
     <!-- Error Message -->
     <mat-card *ngIf="!loading && errorMessage" class="error-card">

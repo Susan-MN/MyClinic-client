@@ -19,11 +19,59 @@
     </mat-card>
 
     <div *ngIf="!loading">
-      <app-generic-table
-        [title]="'Available Doctors'"
-        [data]="userData"
-       
-      ></app-generic-table>
+     <app-generic-table [title]="'Available Doctors'" [data]="userData"></app-generic-table>
+             <mat-card class="appointments-card"> 
+        <mat-card-header>
+          <mat-card-title>My appointments</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <p *ngIf="appointmentsLoading" class="muted">Loading appointments…</p>
+          <p *ngIf="!appointmentsLoading && appointmentRows.length === 0">No appointments yet.</p>
+          <table
+            *ngIf="!appointmentsLoading && appointmentRows.length > 0"
+            class="appointments-table"
+          >
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of appointmentRows">
+                <td>{{ row.appointment.appointmentDate }}</td>
+                <td>{{ row.appointment.startTime }} – {{ row.appointment.endTime }}</td>
+                <td>{{ row.appointment.status }}</td>
+                <td>
+                  <ng-container *ngIf="row.payment; else dash">
+                    {{ row.payment.paymentStatus }}
+                    <span *ngIf="row.payment.amount > 0">
+                      — {{ row.payment.amount | number: '1.2-2' }}
+                      {{ row.payment.currency | uppercase }}
+                    </span>
+                  </ng-container>
+                  <ng-template #dash>—</ng-template>
+                </td>
+                <td>
+                  <button
+                    mat-stroked-button
+                    color="primary"
+                    type="button"
+                    *ngIf="isPayable(row.payment) && row.numericId != null"
+                    (click)="startCheckout(row.numericId!)"
+                  >
+                    Pay
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </mat-card-content>
+      </mat-card>
+      
     </div>
   </div>
 </div>

@@ -10,6 +10,7 @@ import { redirectGuard } from './guards/redirect.guard';
 import { profileCompleteGuard } from './guards/profile-complete-guard-guard';
 import { Role } from './models/roles.enum';
 
+
 export const routes: Routes = [
   {
     path: RoutePaths.Root,
@@ -56,6 +57,18 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { roles: [Role.Admin] },
   },
+ {
+  path: RoutePaths.PaymentSuccess,
+  loadComponent: () =>
+    import('./components/payment/payment-success/payment-success').then((m) => m.PaymentSuccess),
+  canActivate: [authGuard],
+},
+{
+  path: RoutePaths.PaymentCancel,
+  loadComponent: () =>
+    import('./components/payment/payment-cancel/payment-cancel').then((m) => m.PaymentCancel),
+  canActivate: [authGuard],
+},
   {
     path: '**',
     redirectTo: RoutePaths.Root,

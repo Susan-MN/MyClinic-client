@@ -48,6 +48,87 @@
   }
 }
 
+.leaves-section {
+  .section-header {
+    margin-bottom: 20px;
+  }
+
+  .leave-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #f5f5f5;
+    border-radius: 4px;
+
+    .form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+  }
+
+  .leaves-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .leave-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    background: white;
+
+    .leave-info {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+
+      mat-icon {
+        color: #ff9800;
+        font-size: 28px;
+        width: 28px;
+        height: 28px;
+      }
+
+      strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .reason {
+        color: #666;
+        font-size: 0.9em;
+        margin-top: 4px;
+        font-style: italic;
+      }
+    }
+
+    .leave-actions {
+      display: flex;
+      gap: 4px;
+    }
+  }
+
+  .no-leaves {
+    text-align: center;
+    color: #999;
+    padding: 20px;
+  }
+
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+  }
+}
+
 .availability-table {
   width: 100%;
   
